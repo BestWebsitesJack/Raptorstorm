@@ -27,7 +27,7 @@ Security is enforced in the database with row-level security, not just in the UI
    - Or, with the Supabase CLI: `npx supabase link --project-ref <your-ref>`, then `npx supabase db push`.
    - If you've connected this repo with Supabase's **GitHub integration**, it applies files in `supabase/migrations` automatically when they reach your production branch.
 2. **Optional: add sample data.** Running `supabase/seed.sql` in the SQL Editor adds the five clients from the prototype. Skip this for a clean start.
-3. **Auth settings.** Under **Authentication > URL Configuration**, set the **Site URL** to the Cloudflare address (see below) and add it, plus `http://localhost:5173`, to **Redirect URLs**.
+3. **Auth settings.** Under **Authentication > URL Configuration**, set the **Site URL** to the Cloudflare Pages address (see below) and add it, plus `http://localhost:5173`, to **Redirect URLs**.
 4. **Make yourself staff.** Sign up in the app first, then run this in the SQL Editor:
    ```sql
    update public.profiles set role = 'staff' where email = 'you@yourdomain.com';
@@ -47,21 +47,22 @@ Both values come from **Project Settings > API** in Supabase: the Project URL an
 
 To run everything on your own machine instead, `npx supabase start` (needs Docker) runs a local Supabase with the migration and sample data already applied.
 
-## Deploy to Cloudflare (all in the browser)
+## Deploy to Cloudflare Pages (all in the browser)
 
-The app is a static site served by Cloudflare Workers. `wrangler.jsonc` is already set up, so every push to `main` builds and deploys automatically.
-
-1. In the Cloudflare dashboard, open **Workers & Pages** and choose **Create application**.
-2. Choose **GitHub**, sign in if asked, and pick the **Raptorstorm** repository.
-3. Keep the project name as **raptorstorm**. It has to match the `name` in `wrangler.jsonc`.
-4. Set **Build command** to `npm run build` and **Deploy command** to `npx wrangler deploy`, which is the default. Leave **Root directory** empty.
-5. Under **Build variables and secrets** (in the advanced settings on the setup screen, or later under **Settings > Build**), add these two values from Supabase **Project Settings > API**:
+1. In the Cloudflare dashboard, open **Workers & Pages**, choose **Create application**, then the **Pages** tab, then **Connect to Git**.
+2. Pick the **Raptorstorm** repository and set the production branch to `main`.
+3. Under build settings, choose the **React (Vite)** preset, or enter these yourself:
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+4. Under **Environment variables**, add these two values from Supabase **Project Settings > API**:
    - `VITE_SUPABASE_URL`, your Project URL
    - `VITE_SUPABASE_ANON_KEY`, your anon or publishable key
-6. Choose **Save and Deploy**. The site goes live at `https://raptorstorm.<your-subdomain>.workers.dev`.
-7. Back in Supabase, under **Authentication > URL Configuration**, set **Site URL** to that address and add it to **Redirect URLs**.
+5. Choose **Save and Deploy**. The site goes live at `https://<project-name>.pages.dev`, and every push to `main` redeploys it.
+6. Back in Supabase, under **Authentication > URL Configuration**, set **Site URL** to that address and add it to **Redirect URLs**.
 
-If the site shows a "Connect Supabase" page, the two build variables were missing when it built. Add them, then go to **Deployments** and retry the latest build.
+The page tells you what's wrong if a setting is missing:
+- **"Loading Brand OS…" that never goes away** means the build output directory isn't `dist`.
+- **"Connect Supabase"** means the two variables were missing when it built. Add them under **Settings > Variables and Secrets**, then retry the latest deployment.
 
 ## Monthly brand score history
 

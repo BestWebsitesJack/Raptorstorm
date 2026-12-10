@@ -112,7 +112,7 @@ function Setup() {
   return (
     <div className="auth"><div className="card">
       <h2 style={{ marginBottom: 10 }}>Connect Supabase</h2>
-      <p>Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (see <code>.env.example</code> and the README), then restart.</p>
+      <p>This site was built without its Supabase details. In Cloudflare Pages, go to <b>Settings &gt; Variables and Secrets</b> and add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>, then retry the latest deployment.</p>
     </div></div>
   )
 }
