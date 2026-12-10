@@ -24,7 +24,7 @@ export default function App() {
     <Routes>
       <Route path="/reset" element={session ? <ResetPassword /> : <Navigate to="/" replace />} />
       {!session ? <Route path="*" element={<Login />} />
-        : !profile ? <Route path="*" element={<div className="auth"><div className="card">Setting up your account… <button className="linkbtn" onClick={() => location.reload()}>Refresh</button></div></div>} />
+        : !profile ? <Route path="*" element={<NoProfile />} />
         : profile.role === 'staff' ? <Route path="*" element={<Agency />} />
         : profile.client_id ? <Route path="*" element={<ClientArea clientId={profile.client_id} base="" asStaff={false} />} />
         : <Route path="*" element={<NoClient />} />}
@@ -94,6 +94,18 @@ function Agency() {
         </Shell>
       } />
     </Routes>
+  )
+}
+
+function NoProfile() {
+  const { profileError } = useAuth()
+  return (
+    <div className="auth"><div className="card">
+      <h2 style={{ marginBottom: 10 }}>We couldn’t load your account</h2>
+      <p>The database may not be fully set up yet. Run the latest file in <code>supabase/migrations</code> in the Supabase SQL Editor, then refresh.</p>
+      {profileError && <p className="muted sm" style={{ marginTop: 8 }}>Details: {profileError}</p>}
+      <div className="row" style={{ marginTop: 14 }}><button className="btn" onClick={() => location.reload()}>Refresh</button><button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button></div>
+    </div></div>
   )
 }
 
