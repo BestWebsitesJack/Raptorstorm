@@ -21,16 +21,17 @@ export async function loadClient(id: string): Promise<ClientBundle> {
   return {
     client: must(client) as Client, kit: must(kit) as BrandKit, channels: must(channels) as Channel[], checks: must(checks) as Check[],
     activity: must(activity) as Activity[], scores: must(scores) as AuditScore[], reports: must(reports) as SearchReport[],
-    pending: (must(pending) as Pending | null) ?? { check_ids: [], brand_pending: false, brand_fields: [] },
+    pending: (must(pending) as Pending | null) ?? { check_ids: [], brand_pending: false, brand_fields: [], brand_returned_note: null, brand_returned_at: null },
   }
 }
 
 export const useClient = (id: string) => useData(() => loadClient(id), [id])
 
 export function channelStatus(kind: string, b: ClientBundle) {
-  const failing = b.checks.filter(c => c.channel === kind && !c.passing)
   const ch = b.channels.find(c => c.kind === kind)
-  if (!failing.length) return { k: 'ok', l: 'Live and current', d: ch?.detail || '' }
+  if (!b.client.audit_ready) return { k: 'fix', l: 'Being reviewed', d: ch?.detail || '' }
+  const failing = b.checks.filter(c => c.channel === kind && !c.passing)
+  if (!failing.length) return { k: 'ok', l: 'Up to date', d: ch?.detail || '' }
   const onIt = failing.some(f => b.pending.check_ids.includes(f.id))
-  return { k: onIt ? 'fix' : 'bad', l: onIt ? 'Our team is fixing this' : 'Needs attention', d: failing[0].issue || failing[0].label }
+  return { k: onIt ? 'fix' : 'bad', l: onIt ? 'Team on it' : 'Needs attention', d: failing[0].issue || failing[0].label }
 }

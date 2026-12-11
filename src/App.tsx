@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { useAuth } from './lib/auth'
 import { configured, supabase } from './lib/supabase'
 import { useClient } from './lib/clientData'
@@ -26,24 +26,33 @@ export default function App() {
       {!session ? <Route path="*" element={<Login />} />
         : !profile ? <Route path="*" element={<NoProfile />} />
         : profile.role === 'staff' ? <Route path="*" element={<Agency />} />
-        : profile.client_id ? <Route path="*" element={<ClientArea clientId={profile.client_id} base="" asStaff={false} />} />
+        : profile.client_id ? <Route path="*" element={<ClientArea clientId={profile.client_id} base="" />} />
         : <Route path="*" element={<NoClient />} />}
     </Routes>
   )
 }
 
-function ClientArea({ clientId, base, asStaff }: { clientId: string; base: string; asStaff: boolean }) {
+type ClientRef = { id: string; name: string }
+
+function ClientArea({ clientId, base, staffClients }: { clientId: string; base: string; staffClients?: ClientRef[] }) {
   const { data, error, reload } = useClient(clientId)
+  const asStaff = !!staffClients
   const nav = [
     { to: `${base}/home`, label: 'Home', ico: ICONS.home },
-    { to: `${base}/kit`, label: 'Brand kit', ico: ICONS.kit },
-    { to: `${base}/channels`, label: 'Channels', ico: ICONS.channels },
-    { to: `${base}/search`, label: 'Search', ico: ICONS.search },
-    { to: `${base}/audit`, label: 'Audit', ico: ICONS.audit },
+    { to: `${base}/kit`, label: 'Brand kit', short: 'Brand', ico: ICONS.kit },
+    { to: `${base}/channels`, label: 'Where you appear', short: 'Channels', ico: ICONS.channels },
+    { to: `${base}/search`, label: 'Google report', short: 'Google', ico: ICONS.search },
+    { to: `${base}/audit`, label: 'Monthly report', short: 'Report', ico: ICONS.audit },
   ]
-  const who = data ? <><strong>{data.client.name}</strong>{data.client.plan} plan{asStaff && ' · viewing as staff'}</> : null
+  const who = data ? <><strong>{data.client.name}</strong>{data.client.plan} plan</> : null
   return (
-    <Shell nav={nav} who={who} roleSwitch={asStaff ? { client: `${base}/home`, agency: `/clients/${clientId}`, on: 'client' } : undefined}>
+    <Shell nav={nav} who={who} title={data?.client.name ?? 'Brand OS'} switcher={staffClients && { clients: staffClients, current: clientId }}>
+      {asStaff && data && (
+        <div className="preview-bar" role="status">
+          <span><b>Previewing as the owner of {data.client.name}.</b> Read only, so nothing you do here is sent.</span>
+          <Link to={`/clients/${clientId}`}>Back to agency</Link>
+        </div>
+      )}
       {error ? <ErrorBox msg={error} /> : !data ? <Loading /> : (
         <ClientCtx.Provider value={{ base, data, reload, asStaff }}>
           <Routes>
@@ -60,9 +69,9 @@ function ClientArea({ clientId, base, asStaff }: { clientId: string; base: strin
   )
 }
 
-function StaffClientView() {
+function StaffClientView({ clients }: { clients: ClientRef[] }) {
   const { id = '' } = useParams()
-  return <ClientArea key={id} clientId={id} base={`/view/${id}`} asStaff />
+  return <ClientArea key={id} clientId={id} base={`/view/${id}`} staffClients={clients} />
 }
 
 function Agency() {
@@ -71,19 +80,19 @@ function Agency() {
     if (error) throw error
     return count ?? 0
   }, [])
-  const firstClient = useData(async () => (must(await supabase.from('clients').select('id').order('name').limit(1)) as { id: string }[])[0]?.id, [])
-  const onChange = pending.reload
+  const clients = useData(async () => must(await supabase.from('clients').select('id,name').order('name')) as ClientRef[], [])
+  const onChange = () => { pending.reload(); clients.reload() }
   const nav = [
-    { to: '/queue', label: 'Queue', ico: ICONS.queue, badge: pending.data ?? 0 },
+    { to: '/queue', label: 'To approve', short: 'Approve', ico: ICONS.queue, badge: pending.data ?? 0 },
     { to: '/reports', label: 'Reports', ico: ICONS.reports },
     { to: '/clients', label: 'Clients', ico: ICONS.clients },
   ]
+  const list = clients.data ?? []
   return (
     <Routes>
-      <Route path="/view/:id/*" element={<StaffClientView />} />
+      <Route path="/view/:id/*" element={<StaffClientView clients={list} />} />
       <Route path="*" element={
-        <Shell nav={nav} who={<><strong>Best Websites</strong>Agency view</>}
-          roleSwitch={firstClient.data ? { client: `/view/${firstClient.data}/home`, agency: '/queue', on: 'agency' } : undefined}>
+        <Shell nav={nav} who={<><strong>Best Websites</strong>Agency view</>} title="Best Websites" switcher={{ clients: list, current: 'agency' }}>
           <Routes>
             <Route path="/queue" element={<Queue onChange={onChange} />} />
             <Route path="/reports" element={<Reports onChange={onChange} />} />

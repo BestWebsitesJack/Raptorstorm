@@ -8,16 +8,18 @@ import type { Channel, Check, Client, Profile } from '../../lib/types'
 import { ErrorBox, Loading } from '../../components/Shell'
 
 async function load(id: string) {
-  const [client, checks, channels, invites, people] = await Promise.all([
+  const [client, checks, channels, invites, people, reports] = await Promise.all([
     supabase.from('clients').select('*').eq('id', id).single(),
     supabase.from('checks').select('*').eq('client_id', id).order('sort'),
     supabase.from('channels').select('*').eq('client_id', id),
     supabase.from('client_invites').select('email').eq('client_id', id),
     supabase.from('profiles').select('*').eq('client_id', id),
+    supabase.from('search_reports').select('id', { count: 'exact', head: true }).eq('client_id', id).eq('status', 'sent'),
   ])
+  if (reports.error) throw new Error(reports.error.message)
   return {
     client: must(client) as Client, checks: must(checks) as Check[], channels: must(channels) as Channel[],
-    invites: (must(invites) as { email: string }[]).map(i => i.email), people: must(people) as Profile[],
+    invites: (must(invites) as { email: string }[]).map(i => i.email), people: must(people) as Profile[], reportsSent: reports.count ?? 0,
   }
 }
 
@@ -26,6 +28,7 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
   const toast = useToast()
   const { data, error, reload } = useData(() => load(id), [id])
   const [err, setErr] = useState('')
+  const [justInvited, setJustInvited] = useState('')
   if (error) return <ErrorBox msg={error} />
   if (!data) return <Loading />
   const c = data.client
@@ -51,8 +54,25 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
     const form = e.currentTarget
     const email = String(new FormData(form).get('email')).trim().toLowerCase()
     if (!email) return
-    if (await run(supabase.from('client_invites').upsert({ email, client_id: c.id }), `${email} can now sign up and will land in ${c.name}.`)) form.reset()
+    if (await run(supabase.from('client_invites').upsert({ email, client_id: c.id }), `${email} can now sign up and will land in ${c.name}.`)) { form.reset(); setJustInvited(email) }
   }
+
+  const inviteText = (email: string) =>
+    `Hi! Your Brand OS account for ${c.name} is ready. It's where you'll see how your brand looks everywhere and everything we do for you.\n\n` +
+    `1. Go to ${window.location.origin}\n2. Choose "New here? Create an account"\n3. Sign up with ${email}\n\nIt takes about 2 minutes. Reply here if you get stuck.`
+  async function copyInvite(email: string) {
+    try { await navigator.clipboard.writeText(inviteText(email)); toast('Invite message copied. Paste it into an email or text.') }
+    catch { toast('Couldn’t copy. Select the message and copy it yourself.') }
+  }
+  const pendingInvites = data.invites.filter(e => !data.people.some(p => p.email === e))
+  const steps = [
+    { done: !!(c.website && c.address), label: 'Fill in business details (website and address)' },
+    { done: c.audit_ready, label: 'Review the checks and publish the first audit' },
+    { done: data.invites.length > 0 || data.people.length > 0, label: 'Invite the owner' },
+    { done: data.people.length > 0, label: 'Owner signs up' },
+    { done: data.reportsSent > 0, label: 'Send the first Google report' },
+  ]
+  const doneCount = steps.filter(x => x.done).length
 
   async function saveCheck(k: Check, passing: boolean, issue: string) {
     await run(supabase.from('checks').update({ passing, issue: passing ? '' : issue }).eq('id', k.id), passing ? `“${k.label}” marked passing.` : `“${k.label}” flagged.`)
@@ -72,14 +92,26 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
   return (
     <>
       <div className="head">
-        <div><Link className="backlink" to="/clients">← All clients</Link><h1 style={{ marginTop: 6 }}>{c.name}</h1><p>Health {score(data.checks)} of 100 · {c.plan} plan</p></div>
-        <Link className="btn pri" to={`/view/${c.id}/home`}>See what the owner sees</Link>
+        <div><Link className="backlink" to="/clients">← All clients</Link><h1 style={{ marginTop: 6 }}>{c.name}</h1><p>{c.audit_ready ? `Health ${score(data.checks)} of 100` : 'First audit not published yet'} · {c.plan} plan</p></div>
+        <Link className="btn pri" to={`/view/${c.id}/home`}>Preview as the owner</Link>
       </div>
       {err && <p className="err" role="alert" style={{ marginBottom: 12 }}>{err}</p>}
+      {doneCount < steps.length && (
+        <section className="card" style={{ marginBottom: 16 }}>
+          <h2>Getting {c.name} set up <span className="muted sm" style={{ fontWeight: 500 }}>{doneCount} of {steps.length} done</span></h2>
+          <ol className="steps">{steps.map((x, i) => <li key={x.label} className={x.done ? 'done' : ''}><i aria-hidden="true">{x.done ? '✓' : i + 1}</i><span>{x.label}</span>{x.done && <span className="vh"> (done)</span>}</li>)}</ol>
+        </section>
+      )}
       <div className="grid g2">
         <section className="card">
           <h2>Checks</h2>
           <p className="muted sm" style={{ marginBottom: 8 }}>Flag a check when something is off. The owner sees the issue text on their home page.</p>
+          {!c.audit_ready && (
+            <div className="banner" style={{ marginTop: 8 }}>
+              <span><b>The owner doesn’t see a score yet.</b> New clients start with every check passing, so flag what’s wrong first, then publish.</span>
+              <button className="btn pri" onClick={() => run(supabase.from('clients').update({ audit_ready: true }).eq('id', c.id), 'First audit published. The owner now sees their score.')}>Publish first audit</button>
+            </div>
+          )}
           <ul className="list">{data.checks.map(k => <CheckRow key={k.id} k={k} onSave={saveCheck} />)}</ul>
         </section>
         <div className="grid" style={{ alignContent: 'start' }}>
@@ -102,7 +134,17 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
           <section className="card">
             <h2>Owner logins</h2>
             {data.people.length > 0 && <ul className="list sm" style={{ marginBottom: 12 }}>{data.people.map(p => <li key={p.id}><span className="pill ok" style={{ gridColumn: '1/-1', justifySelf: 'start' }}>Signed up</span><span style={{ gridColumn: '1/-1' }}>{p.full_name || p.email} · {p.email}</span></li>)}</ul>}
-            {data.invites.filter(e => !data.people.some(p => p.email === e)).map(e => <p key={e} className="sm" style={{ marginBottom: 6 }}><span className="pill fix">Invited</span> {e}</p>)}
+            {pendingInvites.map(e => (
+              <p key={e} className="sm row" style={{ marginBottom: 6, gap: 8 }}><span className="pill fix">Invited</span> {e}
+                <button className="linkbtn" style={{ color: 'var(--gold)' }} onClick={() => copyInvite(e)}>Copy invite message</button></p>
+            ))}
+            {justInvited && (
+              <div>
+                <p className="sm" style={{ marginTop: 10 }}><b>Send them this.</b> The app doesn’t email them yet.</p>
+                <div className="copybox">{inviteText(justInvited)}</div>
+                <button className="btn" style={{ marginTop: 8 }} onClick={() => copyInvite(justInvited)}>Copy invite message</button>
+              </div>
+            )}
             <form className="inline" style={{ marginTop: 8 }} onSubmit={invite}>
               <input type="email" name="email" placeholder="owner@business.com" aria-label="Owner email" required style={{ flex: 1 }} />
               <button className="btn">Invite</button>

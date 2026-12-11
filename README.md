@@ -35,6 +35,12 @@ Security is enforced in the database with row-level security, not just in the UI
    Roles can only be changed in the database, never from the app.
 5. **Invite a client.** Go to **Clients**, open a client and use **Invite** with the owner's email. When they sign up with that email, they go straight to their business.
 
+## Updating an existing project
+
+When a new file appears in `supabase/migrations`, run it in the Supabase **SQL Editor** (or `npx supabase db push`). Run them in date order, and only the ones you haven't run yet.
+
+- `20261211000000_ux_pass.sql` adds the "first audit published" flag for each client (existing clients are marked as published) and lets owners see your note when you send back their brand kit request.
+
 ## Run it locally
 
 ```bash

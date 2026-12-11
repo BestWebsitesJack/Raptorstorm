@@ -23,6 +23,16 @@ export default function Clients() {
   if (error) return <ErrorBox msg={error} />
   if (!data) return <Loading />
 
+  const rows = data.clients.map(c => {
+    const checks = data.checks.filter(k => k.client_id === c.id)
+    const drafts = data.drafts.filter(d => d.client_id === c.id).length
+    const failing = checks.filter(k => !k.passing).length
+    return { c, drafts, failing, health: score(checks), attention: (c.audit_ready ? failing : 1) + drafts }
+  }).sort((a, b) => b.attention - a.attention || a.c.name.localeCompare(b.c.name))
+  const ready = rows.filter(r => r.c.audit_ready)
+  const avg = ready.length ? Math.round(ready.reduce((a, r) => a + r.health, 0) / ready.length) : 0
+  const tone = (h: number) => (h >= 85 ? 'var(--ok)' : h >= 70 ? 'var(--warn)' : 'var(--bad)')
+
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setErr('')
     const f = new FormData(e.currentTarget)
@@ -36,8 +46,13 @@ export default function Clients() {
 
   return (
     <>
-      <div className="head"><div><h1>Clients</h1><p>Every account on one screen. Open one to manage its checks, drafts and logins, or to see exactly what the owner sees.</p></div>
+      <div className="head"><div><h1>Clients</h1><p>Clients that need attention come first. Open one to manage its checks, drafts and logins, or to preview what the owner sees.</p></div>
         <button className="btn gold" onClick={() => setAdding(a => !a)}>{adding ? 'Cancel' : 'Add client'}</button></div>
+      <div className="stats">
+        <div className="stat"><b>{data.clients.length}</b><span>Active clients</span></div>
+        <div className="stat"><b>${data.clients.reduce((a, c) => a + c.monthly_fee, 0).toLocaleString()}</b><span>Monthly retainers</span></div>
+        <div className="stat"><b>{ready.length ? avg : '–'}</b><span>Average health</span></div>
+      </div>
       {adding && (
         <form className="card" style={{ marginBottom: 16 }} onSubmit={add}>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,220px),1fr))', gap: '0 14px' }}>
@@ -56,12 +71,14 @@ export default function Clients() {
       <div className="card tbl">
         {data.clients.length ? (
           <table className="stack"><thead><tr><th>Client</th><th>Industry</th><th className="n">Locations</th><th>Plan</th><th className="n">Monthly</th><th className="n">Health</th><th className="n">Drafts</th></tr></thead>
-            <tbody>{data.clients.map(c => (
+            <tbody>{rows.map(({ c, drafts, failing, health }) => (
               <tr key={c.id} className="click" tabIndex={0} onClick={() => nav(`/clients/${c.id}`)} onKeyDown={e => e.key === 'Enter' && nav(`/clients/${c.id}`)}>
                 <td data-l="Client"><b>{c.name}</b></td><td data-l="Industry">{c.vertical}</td><td className="n" data-l="Locations">{c.locations}</td><td data-l="Plan">{c.plan}</td>
                 <td className="n" data-l="Monthly">${c.monthly_fee.toLocaleString()}</td>
-                <td className="n" data-l="Health">{score(data.checks.filter(k => k.client_id === c.id))}</td>
-                <td className="n" data-l="Drafts">{data.drafts.filter(d => d.client_id === c.id).length}</td>
+                <td className="n" data-l="Health">{c.audit_ready
+                  ? <span className="hnum" style={{ color: tone(health) }} title={`${failing} failing ${failing === 1 ? 'check' : 'checks'}`}>{health}</span>
+                  : <span className="pill fix">First audit</span>}</td>
+                <td className="n" data-l="Drafts">{drafts || <span className="muted">0</span>}</td>
               </tr>
             ))}</tbody></table>
         ) : <div className="empty">No clients yet. <Link to="#" onClick={() => setAdding(true)}>Add your first one.</Link></div>}

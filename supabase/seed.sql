@@ -64,4 +64,6 @@ begin
    array['Write a page answering “how to file for divorce in Ohio”.','Ask clients whose matters closed this year for a Google review.'],
    'November was your best month this year. 214 people clicked through to your website from Google, 42 more than October, and 61 called straight from your Google listing. Your new custody page is working: you moved from page 2 to page 1 for “child custody lawyer cincinnati”.',
    'draft', null);
+  -- The sample clients have been audited, so show their scores.
+  update clients set audit_ready = true where id in (h, r, g, k, o);
 end $$;

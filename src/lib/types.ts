@@ -1,7 +1,7 @@
 export type ChannelKind = 'web' | 'gbp' | 'social' | 'email' | 'print'
 
 export interface Profile { id: string; email: string; full_name: string; role: 'staff' | 'client'; client_id: string | null }
-export interface Client { id: string; name: string; vertical: string; locations: number; plan: string; monthly_fee: number; website: string; address: string }
+export interface Client { id: string; name: string; vertical: string; locations: number; plan: string; monthly_fee: number; website: string; address: string; audit_ready: boolean }
 export interface BrandKit {
   client_id: string; name: string; tagline: string; primary_color: string; accent_color: string; bg_color: string
   head_font: string; body_font: string; phone: string; logo_url: string; voice_do: string[]; voice_avoid: string[]
@@ -22,4 +22,4 @@ export interface SearchReport {
   sessions: number; forms: number; queries: Query[]; sources: Source[]; next_steps: string[]; summary: string
   status: 'draft' | 'sent'; sent_at: string | null
 }
-export interface Pending { check_ids: string[]; brand_pending: boolean; brand_fields: string[] }
+export interface Pending { check_ids: string[]; brand_pending: boolean; brand_fields: string[]; brand_returned_note: string | null; brand_returned_at: string | null }
