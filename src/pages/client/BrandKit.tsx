@@ -10,7 +10,7 @@ import { PSig, PWeb } from '../../components/Previews'
 const label = (k: string) => KIT_FIELDS.find(f => f[0] === k)?.[1] ?? k
 
 export default function BrandKit() {
-  const { data, reload } = useClientCtx()
+  const { data, reload, asStaff } = useClientCtx()
   const toast = useToast()
   const [b, setB] = useState<Kit>(data.kit)
   const [busy, setBusy] = useState(false)
@@ -18,6 +18,20 @@ export default function BrandKit() {
   useEffect(() => setB(data.kit), [data.kit])
 
   const changes = diff(b, data.kit)
+  const unsent = changes.length > 0 && !asStaff
+
+  // Warn before unsent edits are lost: closing the tab, or following a link in the app.
+  useEffect(() => {
+    if (!unsent) return
+    const beforeUnload = (e: BeforeUnloadEvent) => { e.preventDefault() }
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href]')
+      if (a && !window.confirm('You have brand kit changes you haven’t sent. Leave without sending them?')) { e.preventDefault(); e.stopPropagation() }
+    }
+    window.addEventListener('beforeunload', beforeUnload)
+    document.addEventListener('click', onClick, true)
+    return () => { window.removeEventListener('beforeunload', beforeUnload); document.removeEventListener('click', onClick, true) }
+  }, [unsent])
   const set = (k: keyof Kit, v: string) => setB(prev => ({ ...prev, [k]: v }))
 
   async function upload(file: File | undefined) {
@@ -44,6 +58,10 @@ export default function BrandKit() {
   return (
     <>
       <div className="head"><div><h1>Brand kit</h1><p>Change it once here. Your Best Websites team reviews it, then it rolls out to your website, Google, social, email signatures and print.</p></div></div>
+      {asStaff && <div className="banner"><span>You’re previewing the owner’s brand kit. You can try edits to see the preview, but sending is turned off here.</span></div>}
+      {!data.pending.brand_pending && data.pending.brand_returned_note && (
+        <div className="banner"><span><b>About your last request:</b> {data.pending.brand_returned_note} You can change it and send it again.</span></div>
+      )}
       {data.pending.brand_pending && (
         <div className="banner"><span><b>Waiting for review:</b> {data.pending.brand_fields.map(label).join(', ').toLowerCase()} sent to your team. Sending again replaces that request.</span></div>
       )}
@@ -94,9 +112,9 @@ export default function BrandKit() {
           )}
           {err && <p className="err" role="alert" style={{ marginBottom: 10 }}>{err}</p>}
           <div className="row" style={{ marginTop: 6 }}>
-            <button className="btn gold" disabled={!changes.length || busy} onClick={send}>{busy ? 'Sending…' : 'Send to my team'}</button>
+            <button className="btn gold" disabled={!changes.length || busy || asStaff} onClick={send}>{busy ? 'Sending…' : 'Send to my team'}</button>
             <button className="btn" disabled={!changes.length} onClick={() => setB(data.kit)}>Undo my edits</button>
-            <span className="muted sm">{changes.length ? `${changes.length} unsent ${changes.length > 1 ? 'changes' : 'change'}` : 'No unsent changes'}</span>
+            <span className="muted sm">{asStaff ? 'Sending is off while previewing' : changes.length ? `${changes.length} unsent ${changes.length > 1 ? 'changes' : 'change'}` : 'No unsent changes'}</span>
           </div>
         </section>
         <section className="sticky">
