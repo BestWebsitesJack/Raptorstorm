@@ -1,11 +1,12 @@
 -- Phase 2: add-ons, the print and signage catalog, and orders.
 -- Clients see names, descriptions and their prices. Costs and vendors live in
 -- staff-only tables, so a vendor name can never reach a client.
+-- Safe to run more than once: anything already in place is kept.
 
 -- ---------------------------------------------------------------------------
 -- Catalog
 -- ---------------------------------------------------------------------------
-create table public.catalog_items (
+create table if not exists public.catalog_items (
   id              text primary key check (id ~ '^[a-z0-9-]+$'),
   kind            text not null check (kind in ('addon','product')),   -- addon = our service, product = printed or made goods
   category        text not null,
@@ -26,7 +27,7 @@ create table public.catalog_items (
 );
 
 -- Staff only: what it costs us and where it comes from.
-create table public.catalog_costs (
+create table if not exists public.catalog_costs (
   item_id     text primary key references public.catalog_items(id) on delete cascade,
   cost_cents  int check (cost_cents >= 0),
   markup_pct  numeric(6,2) not null default 25 check (markup_pct >= 0),
@@ -37,7 +38,7 @@ create table public.catalog_costs (
 );
 
 -- A different price on a plan (widgets, video discount). Any field left null falls back to the item.
-create table public.catalog_plan_prices (
+create table if not exists public.catalog_plan_prices (
   item_id        text not null references public.catalog_items(id) on delete cascade,
   plan_id        text not null references public.plans(id) on delete cascade,
   price_cents    int check (price_cents >= 0),
@@ -49,7 +50,7 @@ create table public.catalog_plan_prices (
 );
 
 -- One client's own price. Wins over plan and list prices.
-create table public.client_prices (
+create table if not exists public.client_prices (
   client_id      uuid not null references public.clients(id) on delete cascade,
   item_id        text not null references public.catalog_items(id) on delete cascade,
   price_cents    int check (price_cents >= 0),
@@ -109,7 +110,8 @@ insert into public.catalog_items (id, kind, category, name, description, unit, p
   ('thank-you-cards', 'product', 'Packaging and in-store', 'Thank-you cards and inserts', '', 'pack of 250', 6200, null, null, null, 1, 6, false, false, 134),
   ('menus', 'product', 'Packaging and in-store', 'Menus, price lists or service sheets', '', 'pack of 100', 10000, null, null, null, 1, 6, false, false, 135),
   ('name-badges', 'product', 'Packaging and in-store', 'Name badges', '', 'badge', 1500, null, null, null, 1, 12, false, false, 136),
-  ('lanyards', 'product', 'Packaging and in-store', 'Lanyards', '', 'pack of 50', 12500, null, null, null, 1, 12, false, false, 137);
+  ('lanyards', 'product', 'Packaging and in-store', 'Lanyards', '', 'pack of 50', 12500, null, null, null, 1, 12, false, false, 137)
+on conflict do nothing;
 
 -- Starting costs are rough estimates: check each one against your supplier and edit it in Catalog.
 insert into public.catalog_costs (item_id, cost_cents, markup_pct) values
@@ -150,7 +152,8 @@ insert into public.catalog_costs (item_id, cost_cents, markup_pct) values
   ('thank-you-cards', 5000, 25),
   ('menus', 8000, 25),
   ('name-badges', 1200, 25),
-  ('lanyards', 10000, 25);
+  ('lanyards', 10000, 25)
+on conflict do nothing;
 
 -- Widgets: Pro pays $15 a month for each widget beyond the 2 included; Full Service includes up to 4.
 -- Video: Pro and Full Service get 10% off.
@@ -162,12 +165,13 @@ insert into public.catalog_plan_prices (item_id, plan_id, price_cents, price_max
   ('explainer',  'pro',  27000, 54000, null, null, '10% off video on Pro'),
   ('explainer',  'full', 27000, 54000, null, null, '10% off video'),
   ('reel',       'pro',  13500, null, null, null, '10% off video on Pro'),
-  ('reel',       'full', 13500, null, null, null, '10% off video');
+  ('reel',       'full', 13500, null, null, null, '10% off video')
+on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
 -- Orders
 -- ---------------------------------------------------------------------------
-create table public.orders (
+create table if not exists public.orders (
   id               uuid primary key default gen_random_uuid(),
   number           bigint generated always as identity,
   client_id        uuid not null references public.clients(id) on delete cascade,
@@ -194,11 +198,11 @@ create table public.orders (
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now()
 );
-create index on public.orders (client_id, created_at desc);
-create index on public.orders (status);
+create index if not exists orders_client_created_idx on public.orders (client_id, created_at desc);
+create index if not exists orders_status_idx on public.orders (status);
 
 -- Staff only: what the order cost us and the supplier's details.
-create table public.order_costs (
+create table if not exists public.order_costs (
   order_id        uuid primary key references public.orders(id) on delete cascade,
   cost_cents      int check (cost_cents >= 0),
   shipping_cents  int check (shipping_cents >= 0),
@@ -208,10 +212,10 @@ create table public.order_costs (
   updated_at      timestamptz not null default now()
 );
 
-create trigger touch_catalog before update on public.catalog_items for each row execute function public.touch_updated_at();
-create trigger touch_ccosts  before update on public.catalog_costs for each row execute function public.touch_updated_at();
-create trigger touch_orders  before update on public.orders for each row execute function public.touch_updated_at();
-create trigger touch_ocosts  before update on public.order_costs for each row execute function public.touch_updated_at();
+create or replace trigger touch_catalog before update on public.catalog_items for each row execute function public.touch_updated_at();
+create or replace trigger touch_ccosts  before update on public.catalog_costs for each row execute function public.touch_updated_at();
+create or replace trigger touch_orders  before update on public.orders for each row execute function public.touch_updated_at();
+create or replace trigger touch_ocosts  before update on public.order_costs for each row execute function public.touch_updated_at();
 
 -- ---------------------------------------------------------------------------
 -- Prices a client sees: their own price, else their plan's, else the list price.
@@ -319,12 +323,19 @@ alter table public.orders              enable row level security;
 alter table public.order_costs         enable row level security;
 
 -- Clients read the catalog only through client_catalog(); staff manage everything.
+drop policy if exists "staff catalog" on public.catalog_items;
 create policy "staff catalog"     on public.catalog_items       for all to authenticated using (is_staff()) with check (is_staff());
+drop policy if exists "staff costs" on public.catalog_costs;
 create policy "staff costs"       on public.catalog_costs       for all to authenticated using (is_staff()) with check (is_staff());
+drop policy if exists "staff plan prices" on public.catalog_plan_prices;
 create policy "staff plan prices" on public.catalog_plan_prices for all to authenticated using (is_staff()) with check (is_staff());
+drop policy if exists "staff client prices" on public.client_prices;
 create policy "staff client prices" on public.client_prices     for all to authenticated using (is_staff()) with check (is_staff());
+drop policy if exists "read own orders" on public.orders;
 create policy "read own orders"   on public.orders              for select to authenticated using (can_see_client(client_id));
+drop policy if exists "staff orders" on public.orders;
 create policy "staff orders"      on public.orders              for all to authenticated using (is_staff()) with check (is_staff());
+drop policy if exists "staff order costs" on public.order_costs;
 create policy "staff order costs" on public.order_costs         for all to authenticated using (is_staff()) with check (is_staff());
 
 grant select, insert, update, delete on public.catalog_items, public.catalog_costs, public.catalog_plan_prices,
@@ -345,4 +356,4 @@ begin
   end loop;
   return new;
 end $$;
-create trigger catalog_no_vendor before insert or update on public.catalog_items for each row execute function public.no_vendor_names();
+create or replace trigger catalog_no_vendor before insert or update on public.catalog_items for each row execute function public.no_vendor_names();
