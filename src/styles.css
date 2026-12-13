@@ -189,3 +189,21 @@ tr.click:hover td{background:var(--soft)}
 .sees input{margin-top:4px;min-height:44px}
 .hnum{font-weight:700}
 .hnum.ok,.hnum.fix,.hnum.bad{background:none}
+
+/* Plans and billing */
+.price b{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.ticks{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}
+.ticks li{padding-left:22px;position:relative}
+.ticks li::before{content:"";position:absolute;left:2px;top:.45em;width:10px;height:6px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:rotate(-45deg)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px}
+.plan{display:flex;flex-direction:column;gap:6px}
+.plan h3{font-size:18px}
+.plan.on{border:2px solid var(--goldf)}
+.meter{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--goldf);border-radius:5px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px;margin:10px 0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.linkout{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;margin-top:8px}
+.timeform{display:grid;gap:8px;margin-top:12px}
+.timeform>input{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}

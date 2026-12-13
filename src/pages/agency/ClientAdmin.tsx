@@ -6,20 +6,22 @@ import { useToast } from '../../lib/toast'
 import { CHANNELS, score } from '../../lib/brand'
 import type { Channel, Check, Client, Profile } from '../../lib/types'
 import { ErrorBox, Loading } from '../../components/Shell'
+import BillingCard from '../../components/BillingCard'
 
 async function load(id: string) {
-  const [client, checks, channels, invites, people, reports] = await Promise.all([
+  const [client, checks, channels, invites, people, reports, sub] = await Promise.all([
     supabase.from('clients').select('*').eq('id', id).single(),
     supabase.from('checks').select('*').eq('client_id', id).order('sort'),
     supabase.from('channels').select('*').eq('client_id', id),
     supabase.from('client_invites').select('email').eq('client_id', id),
     supabase.from('profiles').select('*').eq('client_id', id),
     supabase.from('search_reports').select('id', { count: 'exact', head: true }).eq('client_id', id).eq('status', 'sent'),
+    supabase.from('subscriptions').select('status').eq('client_id', id).maybeSingle(),
   ])
   if (reports.error) throw new Error(reports.error.message)
   return {
     client: must(client) as Client, checks: must(checks) as Check[], channels: must(channels) as Channel[],
-    invites: (must(invites) as { email: string }[]).map(i => i.email), people: must(people) as Profile[], reportsSent: reports.count ?? 0,
+    invites: (must(invites) as { email: string }[]).map(i => i.email), people: must(people) as Profile[], reportsSent: reports.count ?? 0, billingActive: (sub.data as { status: string } | null)?.status === 'active',
   }
 }
 
@@ -45,7 +47,7 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
     const f = new FormData(e.currentTarget)
     await run(supabase.from('clients').update({
       name: String(f.get('name')).trim(), vertical: String(f.get('vertical')).trim(), website: String(f.get('website')).trim(),
-      address: String(f.get('address')).trim(), plan: f.get('plan'), locations: Number(f.get('locations')) || 1, monthly_fee: Number(f.get('fee')) || 0,
+      address: String(f.get('address')).trim(), locations: Number(f.get('locations')) || 1,
     }).eq('id', c.id), 'Client details saved.')
   }
 
@@ -70,6 +72,7 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
     { done: c.audit_ready, label: 'Review the checks and publish the first audit' },
     { done: data.invites.length > 0 || data.people.length > 0, label: 'Invite the owner' },
     { done: data.people.length > 0, label: 'Owner signs up' },
+    { done: data.billingActive, label: 'Plan assigned and autopay set up' },
     { done: data.reportsSent > 0, label: 'Send the first Google report' },
   ]
   const doneCount = steps.filter(x => x.done).length
@@ -102,6 +105,9 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
           <ol className="steps">{steps.map((x, i) => <li key={x.label} className={x.done ? 'done' : ''}><i aria-hidden="true">{x.done ? '✓' : i + 1}</i><span>{x.label}</span>{x.done && <span className="vh"> (done)</span>}</li>)}</ol>
         </section>
       )}
+      <div className="grid g2" style={{ marginBottom: 16, alignItems: 'start' }}>
+        <BillingCard clientId={c.id} onChange={() => { reload(); onChange() }} />
+      </div>
       <div className="grid g2">
         <section className="card">
           <h2>Checks</h2>
@@ -161,9 +167,7 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
           <div className="field"><label htmlFor="c-w">Website</label><input type="text" id="c-w" name="website" defaultValue={c.website} /></div>
           <div className="field"><label htmlFor="c-a">Address</label><input type="text" id="c-a" name="address" defaultValue={c.address} /></div>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,140px),1fr))', gap: '0 12px' }}>
-            <div className="field"><label htmlFor="c-p">Plan</label><select id="c-p" name="plan" defaultValue={c.plan}><option>Essentials</option><option>Signature</option><option>Multi-location</option></select></div>
             <div className="field"><label htmlFor="c-l">Locations</label><input type="number" id="c-l" name="locations" min={1} defaultValue={c.locations} /></div>
-            <div className="field"><label htmlFor="c-f">Monthly ($)</label><input type="number" id="c-f" name="fee" min={0} defaultValue={c.monthly_fee} /></div>
           </div>
           <button className="btn pri">Save details</button>
         </form>
