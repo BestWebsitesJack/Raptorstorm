@@ -12,6 +12,9 @@ import Channels from './pages/client/Channels'
 import Search from './pages/client/Search'
 import Audit from './pages/client/Audit'
 import MyPlan from './pages/client/MyPlan'
+import Order from './pages/client/Order'
+import Orders from './pages/agency/Orders'
+import Catalog from './pages/agency/Catalog'
 import Plans from './pages/agency/Plans'
 import PayNotice from './components/PayNotice'
 import Queue from './pages/agency/Queue'
@@ -43,9 +46,10 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
   const nav = [
     { to: `${base}/home`, label: 'Home', ico: ICONS.home },
     { to: `${base}/kit`, label: 'Brand kit', short: 'Brand', ico: ICONS.kit },
-    { to: `${base}/channels`, label: 'Where you appear', short: 'Channels', ico: ICONS.channels },
+    { to: `${base}/channels`, label: 'Where you appear', short: 'Channels', ico: ICONS.channels, mobile: false },
     { to: `${base}/search`, label: 'Google report', short: 'Google', ico: ICONS.search },
-    { to: `${base}/audit`, label: 'Monthly report', short: 'Report', ico: ICONS.audit },
+    { to: `${base}/audit`, label: 'Monthly report', short: 'Report', ico: ICONS.audit, mobile: false },
+    { to: `${base}/order`, label: 'Order', ico: ICONS.order },
     { to: `${base}/plan`, label: 'My plan', short: 'Plan', ico: ICONS.plan },
   ]
   const who = data ? <><strong>{data.client.name}</strong>{data.client.plan} plan</> : null
@@ -67,6 +71,7 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
             <Route path="search" element={<Search />} />
             <Route path="audit" element={<Audit />} />
             <Route path="plan" element={<MyPlan />} />
+            <Route path="order" element={<Order />} />
             <Route path="*" element={<Navigate to={`${base}/home`} replace />} />
           </Routes>
         </ClientCtx.Provider>
@@ -89,12 +94,18 @@ function Agency() {
     if (d.error) throw d.error
     return (d.count ?? 0) + (r.count ?? 0)
   }, [])
+  const newOrders = useData(async () => {
+    const r = await supabase.from('orders').select('id', { count: 'exact', head: true }).in('status', ['quote_requested', 'requested'])
+    return r.error ? 0 : r.count ?? 0
+  }, [])
   const clients = useData(async () => must(await supabase.from('clients').select('id,name').order('name')) as ClientRef[], [])
-  const onChange = () => { pending.reload(); clients.reload() }
+  const onChange = () => { pending.reload(); clients.reload(); newOrders.reload() }
   const nav = [
     { to: '/queue', label: 'To approve', short: 'Approve', ico: ICONS.queue, badge: pending.data ?? 0 },
+    { to: '/orders', label: 'Orders', ico: ICONS.orders, badge: newOrders.data ?? 0 },
     { to: '/reports', label: 'Reports', ico: ICONS.reports },
     { to: '/clients', label: 'Clients', ico: ICONS.clients },
+    { to: '/catalog', label: 'Catalog', ico: ICONS.catalog, mobile: false },
     { to: '/plans', label: 'Plans and pricing', short: 'Plans', ico: ICONS.plan },
   ]
   const list = clients.data ?? []
@@ -109,6 +120,8 @@ function Agency() {
             <Route path="/clients" element={<Clients />} />
             <Route path="/clients/:id" element={<ClientAdmin onChange={onChange} />} />
             <Route path="/plans" element={<Plans />} />
+            <Route path="/orders" element={<Orders onChange={onChange} />} />
+            <Route path="/catalog" element={<Catalog />} />
             <Route path="*" element={<Navigate to="/queue" replace />} />
           </Routes>
         </Shell>
