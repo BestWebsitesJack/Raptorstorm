@@ -114,7 +114,7 @@ function Editor({ o, cost, onDone }: { o: Row; cost: OrderCost | null; onDone: (
     let invoice_status = String(fd.get('inv'))
     if (paid_via && invoice_status !== 'paid') invoice_status = 'paid'
     const [a, b] = await Promise.all([
-      supabase.from('orders').update({ status: String(fd.get('status')), invoice_status, paid_via: invoice_status === 'paid' ? paid_via || 'other' : '' }).eq('id', o.id),
+      supabase.from('orders').update({ status: String(fd.get('status')), invoice_status, paid_via: invoice_status === 'paid' ? paid_via || 'other' : '', paid_on: invoice_status === 'paid' ? String(fd.get('paid_on') || '') || null : null }).eq('id', o.id),
       supabase.from('order_costs').upsert({ order_id: o.id, cost_cents: c, shipping_cents: ship, vendor: String(fd.get('vendor')).trim(), vendor_ref: String(fd.get('ref')).trim(), notes: String(fd.get('notes')).trim() }),
     ])
     const er = a.error ?? b.error
@@ -155,6 +155,7 @@ function Editor({ o, cost, onDone }: { o: Row; cost: OrderCost | null; onDone: (
             <select id={`in-${o.id}`} name="inv" defaultValue={o.invoice_status}>{Object.entries(INVOICE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           <div className="field"><label htmlFor={`pv-${o.id}`}>Paid with</label>
             <select id={`pv-${o.id}`} name="via" defaultValue={o.paid_via}>{Object.entries(PAID_VIA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          <div className="field"><label htmlFor={`po-${o.id}`}>Paid on</label><input type="date" id={`po-${o.id}`} name="paid_on" defaultValue={o.paid_on?.slice(0, 10) ?? ''} /></div>
         </div>
         <p className="sm muted" style={{ margin: '-4px 0 8px' }}>Only you see the rest.</p>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '0 12px' }}>

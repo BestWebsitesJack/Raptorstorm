@@ -15,6 +15,7 @@ import MyPlan from './pages/client/MyPlan'
 import Order from './pages/client/Order'
 import Orders from './pages/agency/Orders'
 import Catalog from './pages/agency/Catalog'
+import Finance from './pages/agency/Finance'
 import Plans from './pages/agency/Plans'
 import PayNotice from './components/PayNotice'
 import Queue from './pages/agency/Queue'
@@ -105,6 +106,7 @@ function Agency() {
     { to: '/orders', label: 'Orders', ico: ICONS.orders, badge: newOrders.data ?? 0 },
     { to: '/reports', label: 'Reports', ico: ICONS.reports },
     { to: '/clients', label: 'Clients', ico: ICONS.clients },
+    { to: '/finance', label: 'Finance', ico: ICONS.finance },
     { to: '/catalog', label: 'Catalog', ico: ICONS.catalog, mobile: false },
     { to: '/plans', label: 'Plans and pricing', short: 'Plans', ico: ICONS.plan },
   ]
@@ -122,6 +124,7 @@ function Agency() {
             <Route path="/plans" element={<Plans />} />
             <Route path="/orders" element={<Orders onChange={onChange} />} />
             <Route path="/catalog" element={<Catalog />} />
+            <Route path="/finance" element={<Finance />} />
             <Route path="*" element={<Navigate to="/queue" replace />} />
           </Routes>
         </Shell>

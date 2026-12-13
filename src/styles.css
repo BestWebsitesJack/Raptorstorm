@@ -248,3 +248,12 @@ tr.detail>td{background:var(--soft);padding:16px}
 .cattbl{table-layout:fixed}
 .cattbl th:nth-child(1){width:30%}.cattbl th:nth-child(2){width:30%}.cattbl th:nth-child(3),.cattbl th:nth-child(4){width:12%}.cattbl th:nth-child(5){width:6%}.cattbl th:nth-child(6){width:10%}
 @media(max-width:760px){.cattbl{table-layout:auto;min-width:640px}}
+
+/* Finance */
+.yearsel{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--panel);font-weight:600}
+.chip.sm{min-height:32px;font-size:13px}
+table.pl tr.future td{color:var(--muted)}
+table.pl tr.now td,table tr.now td{background:var(--soft)}
+tfoot th,tfoot td{border-top:2px solid var(--line);border-bottom:0;padding:12px 10px;color:var(--ink);font-size:15px}
+.taxtbl td,.taxtbl th{padding:10px 0}
+.taxtbl td.n,.taxtbl th.n{padding-left:12px}
