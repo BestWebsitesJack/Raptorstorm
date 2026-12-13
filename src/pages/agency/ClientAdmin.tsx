@@ -7,6 +7,7 @@ import { CHANNELS, score } from '../../lib/brand'
 import type { Channel, Check, Client, Profile } from '../../lib/types'
 import { ErrorBox, Loading } from '../../components/Shell'
 import BillingCard from '../../components/BillingCard'
+import SpecialPrices from '../../components/SpecialPrices'
 
 async function load(id: string) {
   const [client, checks, channels, invites, people, reports, sub] = await Promise.all([
@@ -107,6 +108,7 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
       )}
       <div className="grid g2" style={{ marginBottom: 16, alignItems: 'start' }}>
         <BillingCard clientId={c.id} onChange={() => { reload(); onChange() }} />
+        <SpecialPrices clientId={c.id} name={c.name} />
       </div>
       <div className="grid g2">
         <section className="card">

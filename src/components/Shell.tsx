@@ -4,7 +4,7 @@ import { Icon } from './Icon'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 
-export interface NavItem { to: string; label: string; short?: string; ico: string; badge?: number }
+export interface NavItem { to: string; label: string; short?: string; ico: string; badge?: number; mobile?: boolean }
 
 /** Staff-only "Viewing as" menu: the agency view, or any client's app as the owner sees it. */
 export interface Switcher { clients: { id: string; name: string }[]; current: string }
@@ -18,6 +18,9 @@ export const ICONS = {
   queue: 'M4 6h16M4 12h16M4 18h10',
   reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   plan: 'M3 7h18v12H3zM3 11h18M7 15h4',
+  order: 'M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0',
+  orders: 'M3 5h2l2.5 11h10L20 8H6.5M9 20a1 1 0 1 0 0 .01M17 20a1 1 0 1 0 0 .01',
+  catalog: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   clients: 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a4 4 0 0 1 0 7.8',
 }
 
@@ -68,7 +71,7 @@ export function Shell({ nav, who, title, switcher, children }: { nav: NavItem[];
         </div>
       </div>
       <nav className="tabs" aria-label="Sections">
-        {nav.map(n => (
+        {nav.filter(n => n.mobile !== false).map(n => (
           <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'on' : '')}><Icon d={n.ico} size={22} />{n.short ?? n.label}</NavLink>
         ))}
       </nav>
