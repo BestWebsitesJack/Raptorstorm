@@ -5,19 +5,23 @@ import { must, useData } from '../../lib/useData'
 import { useToast } from '../../lib/toast'
 import { KIT_FIELDS, hx, shortDate } from '../../lib/brand'
 import type { BrandKit, Client, Draft } from '../../lib/types'
+import type { PlanRequest } from '../../lib/billing'
 import { ErrorBox, Loading } from '../../components/Shell'
 
 async function load() {
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const week = new Date(Date.now() - 7 * 864e5)
-  const [drafts, done, clients, kits, returned] = await Promise.all([
+  const [drafts, done, clients, kits, returned, requests, plans] = await Promise.all([
     supabase.from('drafts').select('*').eq('status', 'pending').order('created_at'),
     supabase.from('drafts').select('*').eq('status', 'approved').gte('decided_at', today.toISOString()).order('decided_at', { ascending: false }),
     supabase.from('clients').select('*').order('name'),
     supabase.from('brand_kits').select('*'),
     supabase.from('drafts').select('*').eq('status', 'returned').gte('decided_at', week.toISOString()).order('decided_at', { ascending: false }),
+    supabase.from('plan_requests').select('*').eq('status', 'new').order('created_at'),
+    supabase.from('plans').select('id,name'),
   ])
-  return { drafts: must(drafts) as Draft[], done: must(done) as Draft[], clients: must(clients) as Client[], kits: must(kits) as BrandKit[], returned: must(returned) as Draft[] }
+  return { drafts: must(drafts) as Draft[], done: must(done) as Draft[], clients: must(clients) as Client[], kits: must(kits) as BrandKit[], returned: must(returned) as Draft[],
+    requests: must(requests) as PlanRequest[], plans: must(plans) as { id: string; name: string }[] }
 }
 
 function Val({ k, v }: { k: string; v: string | undefined }) {
@@ -68,7 +72,22 @@ export default function Queue({ onChange }: { onChange: () => void }) {
 
   return (
     <>
-      <div className="head"><div><h1>To approve</h1><p>Make the change first, then press Done. The client sees the short note in their feed straight away. The reasoning stays here.</p></div></div>
+      <div className="head"><div><h1>To approve</h1><p>Plan requests and drafts. For drafts, make the change first, then press Done. The client sees the short note in their feed straight away. The reasoning stays here.</p></div></div>
+      {data.requests.length > 0 && (
+        <section className="card" style={{ marginBottom: 16, borderColor: 'var(--goldf)' }}>
+          <h2>Plan change requests</h2>
+          <ul className="list">{data.requests.map(r => {
+            const pn = (id: string | null) => data.plans.find(p => p.id === id)?.name ?? 'no plan'
+            return (
+              <li key={r.id}><time>{shortDate(r.created_at)}</time>
+                <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <span><b>{cname(r.client_id)}</b> wants to move from {pn(r.from_plan)} to <b>{pn(r.to_plan)}</b>.</span>
+                  <Link className="btn" to={`/clients/${r.client_id}`}>Review and apply</Link>
+                </div></li>
+            )
+          })}</ul>
+        </section>
+      )}
       <div className="stats" style={{ maxWidth: 420 }}>
         <div className="stat"><b>{data.drafts.length}</b><span>Waiting</span></div>
         <div className="stat"><b>{data.done.length}</b><span>Done today</span></div>

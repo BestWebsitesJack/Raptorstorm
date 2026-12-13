@@ -11,6 +11,9 @@ import BrandKit from './pages/client/BrandKit'
 import Channels from './pages/client/Channels'
 import Search from './pages/client/Search'
 import Audit from './pages/client/Audit'
+import MyPlan from './pages/client/MyPlan'
+import Plans from './pages/agency/Plans'
+import PayNotice from './components/PayNotice'
 import Queue from './pages/agency/Queue'
 import Reports from './pages/agency/Reports'
 import Clients from './pages/agency/Clients'
@@ -43,6 +46,7 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
     { to: `${base}/channels`, label: 'Where you appear', short: 'Channels', ico: ICONS.channels },
     { to: `${base}/search`, label: 'Google report', short: 'Google', ico: ICONS.search },
     { to: `${base}/audit`, label: 'Monthly report', short: 'Report', ico: ICONS.audit },
+    { to: `${base}/plan`, label: 'My plan', short: 'Plan', ico: ICONS.plan },
   ]
   const who = data ? <><strong>{data.client.name}</strong>{data.client.plan} plan</> : null
   return (
@@ -55,12 +59,14 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
       )}
       {error ? <ErrorBox msg={error} /> : !data ? <Loading /> : (
         <ClientCtx.Provider value={{ base, data, reload, asStaff }}>
+          <PayNotice />
           <Routes>
             <Route path="home" element={<Home />} />
             <Route path="kit" element={<BrandKit />} />
             <Route path="channels" element={<Channels />} />
             <Route path="search" element={<Search />} />
             <Route path="audit" element={<Audit />} />
+            <Route path="plan" element={<MyPlan />} />
             <Route path="*" element={<Navigate to={`${base}/home`} replace />} />
           </Routes>
         </ClientCtx.Provider>
@@ -76,9 +82,12 @@ function StaffClientView({ clients }: { clients: ClientRef[] }) {
 
 function Agency() {
   const pending = useData(async () => {
-    const { count, error } = await supabase.from('drafts').select('id', { count: 'exact', head: true }).eq('status', 'pending')
-    if (error) throw error
-    return count ?? 0
+    const [d, r] = await Promise.all([
+      supabase.from('drafts').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('plan_requests').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+    ])
+    if (d.error) throw d.error
+    return (d.count ?? 0) + (r.count ?? 0)
   }, [])
   const clients = useData(async () => must(await supabase.from('clients').select('id,name').order('name')) as ClientRef[], [])
   const onChange = () => { pending.reload(); clients.reload() }
@@ -86,6 +95,7 @@ function Agency() {
     { to: '/queue', label: 'To approve', short: 'Approve', ico: ICONS.queue, badge: pending.data ?? 0 },
     { to: '/reports', label: 'Reports', ico: ICONS.reports },
     { to: '/clients', label: 'Clients', ico: ICONS.clients },
+    { to: '/plans', label: 'Plans and pricing', short: 'Plans', ico: ICONS.plan },
   ]
   const list = clients.data ?? []
   return (
@@ -98,6 +108,7 @@ function Agency() {
             <Route path="/reports" element={<Reports onChange={onChange} />} />
             <Route path="/clients" element={<Clients />} />
             <Route path="/clients/:id" element={<ClientAdmin onChange={onChange} />} />
+            <Route path="/plans" element={<Plans />} />
             <Route path="*" element={<Navigate to="/queue" replace />} />
           </Routes>
         </Shell>

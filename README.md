@@ -41,12 +41,27 @@ When a new file appears in `supabase/migrations`, run it in the Supabase **SQL E
 
 - `20261211000000_ux_pass.sql` adds the "first audit published" flag for each client (existing clients are marked as published) and lets owners see your note when you send back their brand kit request.
 
+- `20261213000000_plans_billing.sql` adds the four plans (Care, Growth, Pro, Full Service), billing settings (7.8% Hamilton County sales tax, 10-day grace period, $100 extra hour, 1 free month for yearly), subscriptions, the time log and plan change requests.
+
+## Set up Stripe billing (one time)
+
+Plans and the time log work without Stripe. Stripe is only needed for autopay.
+
+1. **Stripe account.** In the Stripe dashboard, turn on **ACH Direct Debit** and **Cards** under Settings > Payments > Payment methods. Under Settings > Billing > Customer portal, choose what owners can do (update payment method, see invoices) and save.
+2. **Deploy the functions.** With the Supabase CLI: `npx supabase functions deploy billing-checkout billing-portal billing-change-plan` and `npx supabase functions deploy stripe-webhook --no-verify-jwt`.
+3. **Webhook.** In Stripe, under Developers > Webhooks, add the endpoint `https://<your-project-ref>.supabase.co/functions/v1/stripe-webhook` with these events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`.
+4. **Secrets.** In Supabase, under Edge Functions > Secrets, add `STRIPE_SECRET_KEY` (from Stripe), `STRIPE_WEBHOOK_SECRET` (the endpoint's signing secret) and `APP_URL` (`https://raptorstorm.pages.dev`). These stay in Supabase and never go in the app or this repo.
+5. Try it in Stripe **test mode** first, with Stripe's test bank account and test cards.
+
+Stripe only ever sees plan names ("Pro plan"), never vendor names. A client's price is locked in when they start, so changing a plan's list price later only affects new sign-ups. Use the client's page to change an existing client's price.
+
 ## Run it locally
 
 ```bash
 npm install
 cp .env.example .env.local   # then fill in the two values
 npm run dev                  # http://localhost:5173
+npm test                     # pricing, tax and payment status checks
 ```
 
 Both values come from **Project Settings > API** in Supabase: the Project URL and the anon (or publishable) key. These two are meant to be public. **Never** put the `service_role` key, secret key or database password in this app or in `.env.local`.

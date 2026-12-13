@@ -17,6 +17,7 @@ export const ICONS = {
   audit: 'M6 3h9l3 3v15H6zM9 13l2 2 4-4',
   queue: 'M4 6h16M4 12h16M4 18h10',
   reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  plan: 'M3 7h18v12H3zM3 11h18M7 15h4',
   clients: 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a4 4 0 0 1 0 7.8',
 }
 
