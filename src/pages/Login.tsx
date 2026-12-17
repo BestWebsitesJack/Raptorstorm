@@ -1,6 +1,18 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
+const UNREACHABLE = "Can't reach the sign-in server. The Supabase project may be paused: open it in the Supabase dashboard and choose Restore, then try again."
+
+// Supabase calls can hang with no answer when the project is paused, so give up after 15 seconds and say why.
+async function withTimeout<T extends { error: { message: string } | null }>(p: Promise<T>): Promise<{ error: { message: string } | null; data?: T extends { data: infer D } ? D : never }> {
+  try {
+    return await Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))]) as never
+  } catch {
+    return { error: { message: UNREACHABLE } }
+  }
+}
+const friendly = (m: string) => /failed to fetch|network|load failed/i.test(m) ? UNREACHABLE : m
+
 export default function Login() {
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [msg, setMsg] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
@@ -10,23 +22,26 @@ export default function Login() {
     const f = new FormData(e.currentTarget)
     const email = String(f.get('email')).trim(), password = String(f.get('password'))
     if (mode === 'in') {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setErr(error.message)
+      const { error } = await withTimeout(supabase.auth.signInWithPassword({ email, password }))
+      if (error) setErr(friendly(error.message))
     } else {
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await withTimeout(supabase.auth.signUp({
         email, password, options: { data: { full_name: String(f.get('name')).trim() }, emailRedirectTo: window.location.origin },
-      })
-      if (error) setErr(error.message)
-      else if (!data.session) setMsg('Check your email for a link to confirm your account, then sign in.')
+      }))
+      if (error) setErr(friendly(error.message))
+      else if (!data?.session) setMsg('Check your email for a link to confirm your account, then sign in.')
     }
     setBusy(false)
   }
 
   async function reset() {
     const email = (document.getElementById('l-email') as HTMLInputElement).value.trim()
-    if (!email) return setErr('Enter your email first.')
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/reset' })
-    if (error) setErr(error.message); else setMsg('If that email has an account, a reset link is on its way.')
+    setErr(''); setMsg('')
+    if (!email) return setErr('Type your email above first, then choose Forgot password.')
+    setBusy(true); setMsg('Sending a reset link…')
+    const { error } = await withTimeout(supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/reset' }))
+    setBusy(false)
+    if (error) { setMsg(''); setErr(friendly(error.message)) } else setMsg('If that email has an account, a reset link is on its way. Check your spam folder too.')
   }
 
   return (
@@ -43,7 +58,7 @@ export default function Login() {
         <div className="row" style={{ justifyContent: 'space-between', marginTop: 12 }}>
           <button type="button" className="linkbtn" style={{ color: 'var(--gold)' }} onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setErr(''); setMsg('') }}>
             {mode === 'in' ? 'New here? Create an account' : 'Have an account? Sign in'}</button>
-          {mode === 'in' && <button type="button" className="linkbtn" style={{ color: 'var(--muted)' }} onClick={reset}>Forgot password</button>}
+          {mode === 'in' && <button type="button" className="linkbtn" style={{ color: 'var(--muted)' }} onClick={reset} disabled={busy}>Forgot password</button>}
         </div>
       </form>
     </div>
