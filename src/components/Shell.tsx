@@ -20,6 +20,7 @@ export const ICONS = {
   plan: 'M3 7h18v12H3zM3 11h18M7 15h4',
   order: 'M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0',
   orders: 'M3 5h2l2.5 11h10L20 8H6.5M9 20a1 1 0 1 0 0 .01M17 20a1 1 0 1 0 0 .01',
+  finance: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
   catalog: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   clients: 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a4 4 0 0 1 0 7.8',
 }

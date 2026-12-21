@@ -49,6 +49,21 @@ Deno.serve(async req => {
     }).eq('client_id', row.client_id)
   }
 
+  // A paid plan invoice goes into payments for the finance dashboard. Retries are harmless: one row per invoice.
+  async function recordPayment(inv: Stripe.Invoice, subId: string) {
+    const customer = typeof inv.customer === 'string' ? inv.customer : inv.customer?.id ?? null
+    const row = await findRow(subId, customer)
+    const x = inv as Stripe.Invoice & { total_excluding_tax?: number | null }
+    const net = x.total_excluding_tax ?? inv.subtotal
+    const paidAt = inv.status_transitions?.paid_at ?? inv.created
+    await db.from('payments').upsert({
+      client_id: row?.client_id ?? null, kind: 'plan', method: 'stripe',
+      amount_cents: Math.max(0, net), tax_cents: Math.max(0, inv.total - net),
+      paid_on: new Date(paidAt * 1000).toISOString().slice(0, 10),
+      description: inv.lines?.data?.[0]?.description ?? 'Plan payment', stripe_invoice_id: inv.id,
+    }, { onConflict: 'stripe_invoice_id' })
+  }
+
   switch (event.type) {
     case 'checkout.session.completed': {
       const cs = event.data.object as Stripe.Checkout.Session
@@ -67,6 +82,7 @@ Deno.serve(async req => {
       const inv = event.data.object as Stripe.Invoice & { subscription?: string | { id: string } | null; parent?: { subscription_details?: { subscription?: string } } }
       const subId = typeof inv.subscription === 'string' ? inv.subscription : inv.subscription?.id ?? inv.parent?.subscription_details?.subscription
       if (subId) await syncSubscription(await s.subscriptions.retrieve(subId))
+      if (event.type === 'invoice.paid' && subId) await recordPayment(inv, subId)
       break
     }
   }
