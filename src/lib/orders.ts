@@ -4,7 +4,7 @@ export interface CatalogEntry {
   min_qty: number; reorder_months: number | null; quote_only: boolean; rush_allowed: boolean; sort: number
 }
 export interface ClientCatalogEntry extends CatalogEntry { price_note: string }
-export interface CatalogItem extends CatalogEntry { active: boolean }
+export interface CatalogItem extends CatalogEntry { active: boolean; featured_rank: number | null; image_url: string }
 export interface CatalogCost { item_id: string; cost_cents: number | null; markup_pct: number; vendor: string; vendor_sku: string; notes: string }
 export interface PlanPrice { item_id: string; plan_id: string; price_cents: number | null; price_max_cents: number | null; monthly_cents: number | null; setup_cents: number | null; note: string }
 export interface ClientPrice { client_id: string; item_id: string; price_cents: number | null; monthly_cents: number | null; setup_cents: number | null }
