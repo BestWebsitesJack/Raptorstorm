@@ -6,6 +6,7 @@ import { dollars, type Plan } from '../../lib/billing'
 import { KNOWN_VENDORS, parseDollars, priceFromCost, priceLabel, vendorMentions } from '../../lib/orderMath'
 import type { CatalogCost, CatalogItem, PlanPrice } from '../../lib/orders'
 import { ErrorBox, Loading } from '../../components/Shell'
+import { CategoryIcon } from '../../components/CategoryIcon'
 
 async function load() {
   const [items, costs, pp, plans] = await Promise.all([
@@ -52,7 +53,7 @@ export default function Catalog() {
                   return (
                     <Fragment key={i.id}>
                       <tr className="click" onClick={() => setOpen(isOpen ? '' : i.id)} aria-expanded={isOpen}>
-                        <td><button className="linkbtn rowbtn">{i.name}</button>{plan.length > 0 && <div className="sm muted">{plan.length} plan {plan.length === 1 ? 'price' : 'prices'}</div>}</td>
+                        <td><button className="linkbtn rowbtn">{i.name}</button>{i.featured_rank && <span className="pill ok note" style={{ marginLeft: 6 }}>Trending pick {i.featured_rank}</span>}{plan.length > 0 && <div className="sm muted">{plan.length} plan {plan.length === 1 ? 'price' : 'prices'}</div>}</td>
                         <td>{priceLabel(i)}{i.unit !== 'each' && i.price_cents != null && i.price_max_cents != null ? <span className="muted sm"> per {i.unit}</span> : null}</td>
                         <td className="n">{c?.cost_cents != null ? dollars(c.cost_cents) : <span className="muted">-</span>}</td>
                         <td className="n">{margin != null ? <>{dollars(margin)}<div className="sm muted">{Math.round((margin / (i.price_cents || 1)) * 100)}%</div></> : <span className="muted">-</span>}</td>
@@ -79,6 +80,7 @@ function readItem(fd: FormData) {
     unit: String(fd.get('unit') ?? '').trim() || 'each', price_cents: n('price'), price_max_cents: n('max'), monthly_cents: n('monthly'), setup_cents: n('setup'),
     min_qty: Math.max(1, Math.floor(Number(fd.get('min')) || 1)), reorder_months: Number(fd.get('reorder')) || null,
     quote_only: fd.get('quote') === 'on', rush_allowed: fd.get('rush') === 'on', active: fd.get('active') === 'on',
+    featured_rank: Number(fd.get('featured')) || null,
   }
   return v
 }
@@ -119,6 +121,12 @@ function ItemFields({ i, cats, vendors }: { i?: CatalogItem; cats: string[]; ven
         <label className="sm row" style={{ gap: 6 }}><input type="checkbox" name="quote" defaultChecked={i?.quote_only} /> Always quote</label>
         <label className="sm row" style={{ gap: 6 }}><input type="checkbox" name="rush" defaultChecked={i?.rush_allowed} /> Offer rush (+50%)</label>
         <label className="sm row" style={{ gap: 6 }}><input type="checkbox" name="active" defaultChecked={i?.active ?? true} /> Show to clients</label>
+      </div>
+      <div className="field" style={{ maxWidth: 440 }}>
+        <label htmlFor={`if-${id}`}>Feature in “What’s trending” on client home pages</label>
+        <select id={`if-${id}`} name="featured" defaultValue={i?.featured_rank ?? ''}>
+          <option value="">Not featured</option><option value="1">1st pick</option><option value="2">2nd pick</option><option value="3">3rd pick</option>
+        </select>
       </div>
     </>
   )
@@ -172,7 +180,45 @@ function ItemEditor({ i, cost, plans, pp, vendors, cats, onDone }: { i: CatalogI
         {err && <p className="err" role="alert">{err}</p>}
         <button className="btn pri" style={{ marginTop: 12 }}>Save {i.name}</button>
       </form>
+      <Photo item={i} onDone={onDone} />
       <PlanPrices item={i} plans={plans} rows={pp} vendors={vendors} onDone={onDone} />
+    </div>
+  )
+}
+
+function Photo({ item, onDone }: { item: CatalogItem; onDone: () => void }) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  async function upload(f: File | undefined) {
+    if (!f) return
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return toast('Use a PNG, JPG or WebP photo.')
+    if (f.size > 2 * 1024 * 1024) return toast('That photo is over 2 MB. Try a smaller one.')
+    setBusy(true)
+    const path = `${item.id}-${Date.now()}.${f.type.split('/')[1].replace('jpeg', 'jpg')}`
+    const up = await supabase.storage.from('catalog').upload(path, f, { contentType: f.type })
+    if (up.error) { setBusy(false); return toast(up.error.message) }
+    const url = supabase.storage.from('catalog').getPublicUrl(path).data.publicUrl
+    const { error } = await supabase.from('catalog_items').update({ image_url: url }).eq('id', item.id)
+    setBusy(false)
+    if (error) return toast(error.message)
+    toast('Photo added. Clients see it on their Order page and in What’s trending.'); onDone()
+  }
+  async function remove() {
+    const { error } = await supabase.from('catalog_items').update({ image_url: '' }).eq('id', item.id)
+    if (error) return toast(error.message)
+    toast('Photo removed.'); onDone()
+  }
+  return (
+    <div className="pprices">
+      <h3>Photo</h3>
+      <div className="upl" style={{ maxWidth: 520 }}>
+        {item.image_url ? <img src={item.image_url} alt="" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 10 }} /> : <div className="ipic icon" style={{ margin: 0 }}><CategoryIcon category={item.category} /></div>}
+        <div className="sm">
+          <label className="btn" style={{ cursor: busy ? 'wait' : 'pointer' }}>{busy ? 'Uploading…' : item.image_url ? 'Replace photo' : 'Add a photo'}<input type="file" accept="image/png,image/jpeg,image/webp" className="vh" disabled={busy} onChange={e => upload(e.target.files?.[0])} /></label>
+          {item.image_url && <button type="button" className="linkbtn" style={{ color: 'var(--bad)', marginLeft: 12 }} onClick={remove}>Remove</button>}
+          <p className="muted" style={{ marginTop: 6 }}>A square photo works best. PNG, JPG or WebP, up to 2 MB. Use your own photo, not a supplier’s.</p>
+        </div>
+      </div>
     </div>
   )
 }

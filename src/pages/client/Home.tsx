@@ -4,6 +4,7 @@ import { useClientCtx } from './context'
 import { useAuth } from '../../lib/auth'
 import { CHANNELS, monthName, score, shortDate } from '../../lib/brand'
 import { channelStatus } from '../../lib/clientData'
+import Trending from '../../components/Trending'
 
 function greeting() {
   const h = new Date().getHours()
@@ -110,6 +111,8 @@ export default function Home() {
           ) : <p className="muted">Every update your team makes will show up here, newest first.</p>}
         </section>
       </div>
+
+      <Trending clientId={data.client.id} base={base} />
 
       {latest && (
         <Link className="gband" to={`${base}/search`}>

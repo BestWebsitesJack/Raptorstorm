@@ -257,3 +257,19 @@ table.pl tr.now td,table tr.now td{background:var(--soft)}
 tfoot th,tfoot td{border-top:2px solid var(--line);border-bottom:0;padding:12px 10px;color:var(--ink);font-size:15px}
 .taxtbl td,.taxtbl th{padding:10px 0}
 .taxtbl td.n,.taxtbl th.n{padding-left:12px}
+
+/* What's trending */
+.trending{background:var(--panel);border:1px solid var(--goldf);border-radius:14px;padding:20px;margin-top:16px}
+.trending h2{margin:0}
+.ttiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ttile{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.ttile.reorder{border-color:var(--goldf)}
+.tpic{width:88px;height:88px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--gold);overflow:hidden}
+.tpic img{width:100%;height:100%;object-fit:cover}
+.tbody{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tbody b{font-size:15px}
+.tbody .btn{margin-top:auto;align-self:flex-start;min-height:38px;padding:0 14px;font-size:14px}
+.ipic{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;margin-bottom:4px}
+.ipic.icon{width:44px;height:44px;aspect-ratio:auto;background:var(--soft);display:grid;place-items:center;color:var(--gold)}
+.ipic.icon svg{width:26px;height:26px}
+@media(max-width:900px){.ttiles{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.ttile{flex:0 0 min(300px,82%);scroll-snap-align:start}}

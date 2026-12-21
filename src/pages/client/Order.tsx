@@ -1,4 +1,6 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { CategoryIcon } from '../../components/CategoryIcon'
 import { useClientCtx } from './context'
 import { supabase } from '../../lib/supabase'
 import { must, useData } from '../../lib/useData'
@@ -21,12 +23,27 @@ export default function Order() {
   const [tab, setTab] = useState(ADDONS)
   const [open, setOpen] = useState<{ id: string; qty?: number } | null>(null)
   const [busy, setBusy] = useState('')
+  const [params, setParams] = useSearchParams()
+  const photos = useData(async () => new Map(((await supabase.rpc('catalog_photos')).data as { id: string; image_url: string }[] | null ?? []).map(p => [p.id, p.image_url])), [])
 
   const groups = useMemo(() => {
     const m = new Map<string, ClientCatalogEntry[]>()
     for (const i of cat.data ?? []) m.set(i.category, [...(m.get(i.category) ?? []), i])
     return [...m.entries()]
   }, [cat.data])
+
+  // Arriving from "What's trending" on Home: open that item straight away.
+  useEffect(() => {
+    const id = params.get('item')
+    if (!id || !cat.data) return
+    const it = cat.data.find(i => i.id === id)
+    if (it) {
+      const q = Number(params.get('qty')) || undefined
+      setOpen({ id, qty: q }); setTab(it.category)
+      requestAnimationFrame(() => document.getElementById(`item-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+    }
+    setParams({}, { replace: true })
+  }, [cat.data, params, setParams])
 
   if (cat.error) return <ErrorBox msg={cat.error} />
   if (!cat.data) return <Loading />
@@ -104,7 +121,7 @@ export default function Order() {
           <div className="items">
             {items.map(i => open?.id === i.id
               ? <OrderForm key={i.id} i={i} rate={rate} qty0={open.qty} onClose={() => setOpen(null)} onDone={() => { setOpen(null); orders.reload() }} />
-              : <ItemCard key={i.id} i={i} onPick={() => pick(i.id)} />)}
+              : <ItemCard key={i.id} i={i} photo={photos.data?.get(i.id)} onPick={() => pick(i.id)} />)}
           </div>
         </section>
       ))}
@@ -113,10 +130,11 @@ export default function Order() {
   )
 }
 
-function ItemCard({ i, onPick }: { i: ClientCatalogEntry; onPick: () => void }) {
+function ItemCard({ i, photo, onPick }: { i: ClientCatalogEntry; photo?: string; onPick: () => void }) {
   const q = needsQuote(i)
   return (
     <article className="card item" id={`item-${i.id}`}>
+      {photo ? <img className="ipic" src={photo} alt="" loading="lazy" /> : <div className="ipic icon"><CategoryIcon category={i.category} /></div>}
       <h3>{i.name}</h3>
       {i.description && <p className="sm muted">{i.description}</p>}
       <div className="iprice">{priceLabel(i)}</div>
