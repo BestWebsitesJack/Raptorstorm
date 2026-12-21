@@ -207,3 +207,44 @@ tr.click:hover td{background:var(--soft)}
 .linkout{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;margin-top:8px}
 .timeform{display:grid;gap:8px;margin-top:12px}
 .timeform>input{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+
+/* Catalog and orders */
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.item{display:flex;flex-direction:column;gap:6px;padding:16px}
+.item h3{font-size:16px}
+.item .btn{margin-top:auto;align-self:flex-start}
+.item .meta{display:flex;flex-wrap:wrap;gap:2px 12px;margin-bottom:6px}
+.item .meta:empty{display:none}
+.iprice{font-weight:700;font-size:17px}
+.note{align-self:flex-start;font-size:12px}
+.oform{border:2px solid var(--goldf);gap:10px}
+.oform-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 24px;margin-top:6px}
+.osum{background:var(--soft);border-radius:10px;padding:14px 16px;align-self:start}
+.osum .kv{margin:0 0 8px;grid-template-columns:minmax(0,1fr) auto}
+.kv dd.n{text-align:right;font-variant-numeric:tabular-nums}
+.olist{list-style:none;margin:0;padding:0}
+.olist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.olist li:first-child{border-top:0}
+.olist time{font-size:13px;color:var(--muted);white-space:nowrap;padding-top:3px;width:52px}
+.quote{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--warnb);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px}
+.past{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.past summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
+.rowbtn{color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;padding:0;text-align:left}
+tr.detail>td{background:var(--soft);padding:16px}
+.oedit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px 28px}
+.oedit .kv{margin-top:0}
+.qform{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.qform h3,.pprices h3{font-size:16px}
+.iedit{display:grid;gap:18px}
+.private{border:1px dashed var(--line);border-radius:12px;padding:12px 14px 14px;margin:0}
+.private legend{font-size:13px;font-weight:700;color:var(--gold);padding:0 6px}
+.pprices{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px}
+.pprow{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.pprow input{width:7em}
+.pprow input[name=note]{width:14em}
+@media(max-width:760px){.oform-grid,.oedit{grid-template-columns:minmax(0,1fr)}}
+.inline:has(label.sm){align-items:flex-end}
+.inline label.sm{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.cattbl{table-layout:fixed}
+.cattbl th:nth-child(1){width:30%}.cattbl th:nth-child(2){width:30%}.cattbl th:nth-child(3),.cattbl th:nth-child(4){width:12%}.cattbl th:nth-child(5){width:6%}.cattbl th:nth-child(6){width:10%}
+@media(max-width:760px){.cattbl{table-layout:auto;min-width:640px}}
