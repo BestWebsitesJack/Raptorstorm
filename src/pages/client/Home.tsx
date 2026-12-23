@@ -4,6 +4,7 @@ import { useClientCtx } from './context'
 import { useAuth } from '../../lib/auth'
 import { CHANNELS, monthName, score, shortDate } from '../../lib/brand'
 import { channelStatus } from '../../lib/clientData'
+import { SiteShot, siteDomain } from '../../components/SiteShot'
 import Trending from '../../components/Trending'
 
 function greeting() {
@@ -40,10 +41,23 @@ export default function Home() {
 
   return (
     <>
-      <div className="head">
-        <div><h1>{greeting()}{first}</h1><p>{sub}</p></div>
-        <Link className="btn" to={`${base}/audit`}>Monthly report</Link>
-      </div>
+      {data.client.site_shot_url ? (
+        <section className="hero">
+          <div className="hcopy">
+            <h1>{greeting()}{first}</h1><p>{sub}</p>
+            <div className="row">
+              <a className="btn gold" href={`https://${siteDomain(data.client)}`} target="_blank" rel="noreferrer">Visit your website</a>
+              <Link className="btn ghost" to={`${base}/audit`}>Monthly report</Link>
+            </div>
+          </div>
+          <SiteShot client={data.client} />
+        </section>
+      ) : (
+        <div className="head">
+          <div><h1>{greeting()}{first}</h1><p>{sub}</p></div>
+          <Link className="btn" to={`${base}/audit`}>Monthly report</Link>
+        </div>
+      )}
 
       {welcome && (
         <section className="welcome" aria-labelledby="welcome-h">

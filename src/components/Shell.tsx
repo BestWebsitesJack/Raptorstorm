@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
 import { supabase } from '../lib/supabase'
@@ -8,6 +8,9 @@ export interface NavItem { to: string; label: string; short?: string; ico: strin
 
 /** Staff-only "Viewing as" menu: the agency view, or any client's app as the owner sees it. */
 export interface Switcher { clients: { id: string; name: string }[]; current: string }
+
+/** A client's own logo and colors, so the app looks like theirs. */
+export interface ShellBrand { logo: ReactNode; name: string; theme?: CSSProperties }
 
 export const ICONS = {
   home: 'M3 11l9-7 9 7v9H3z',
@@ -38,14 +41,16 @@ function ViewAs({ sw, id }: { sw: Switcher; id: string }) {
   )
 }
 
-export function Shell({ nav, who, title, switcher, children }: { nav: NavItem[]; who: ReactNode; title: string; switcher?: Switcher; children: ReactNode }) {
+export function Shell({ nav, who, title, switcher, brand, children }: { nav: NavItem[]; who: ReactNode; title: string; switcher?: Switcher; brand?: ShellBrand; children: ReactNode }) {
   const { profile } = useAuth()
   const signOut = () => supabase.auth.signOut()
   return (
-    <>
+    <div className="shell" style={brand?.theme}>
       <div className="app">
         <aside className="side" aria-label="Main">
-          <div className="mark"><b>B</b><div>Brand OS<small>by Best Websites</small></div></div>
+          {brand
+            ? <div className="mark own">{brand.logo}<div>{brand.name}<small>Brand OS by Best Websites</small></div></div>
+            : <div className="mark"><b>B</b><div>Brand OS<small>by Best Websites</small></div></div>}
           {switcher && <ViewAs sw={switcher} id="viewas-side" />}
           <nav className="nav">
             {nav.map(n => (
@@ -56,13 +61,13 @@ export function Shell({ nav, who, title, switcher, children }: { nav: NavItem[];
           </nav>
           <div className="who">
             {who}
-            <div className="muted sm" style={{ color: '#C9B27A' }}>{profile?.email}</div>
+            <div className="muted sm" style={{ color: 'var(--sideaccent)' }}>{profile?.email}</div>
             <button className="linkbtn" onClick={signOut}>Sign out</button>
           </div>
         </aside>
         <div>
           <header className="top">
-            <div className="mark"><b>B</b><div className="topwho">{title}</div></div>
+            <div className="mark">{brand ? brand.logo : <b>B</b>}<div className="topwho">{title}</div></div>
             <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
               {switcher && <ViewAs sw={switcher} id="viewas-top" />}
               <button className="linkbtn" onClick={signOut}>Sign out</button>
@@ -76,7 +81,7 @@ export function Shell({ nav, who, title, switcher, children }: { nav: NavItem[];
           <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'on' : '')}><Icon d={n.ico} size={22} />{n.short ?? n.label}</NavLink>
         ))}
       </nav>
-    </>
+    </div>
   )
 }
 

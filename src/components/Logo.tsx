@@ -2,8 +2,8 @@ import type { BrandKit } from '../lib/types'
 import { fnt, hx, mono } from '../lib/brand'
 
 export function Logo({ kit, size }: { kit: Pick<BrandKit, 'logo_url' | 'name' | 'primary_color' | 'accent_color' | 'head_font'>; size: number }) {
-  if (kit.logo_url && /^https:\/\//.test(kit.logo_url))
-    return <img src={kit.logo_url} alt="Logo" style={{ width: size, height: size, objectFit: 'contain', borderRadius: size * 0.16, background: '#fff', flex: 'none' }} />
+  if (kit.logo_url && /^(https:\/\/|http:\/\/127\.0\.0\.1)/.test(kit.logo_url))
+    return <img src={kit.logo_url} alt="Logo" style={{ width: 'auto', height: size, minWidth: size, maxWidth: size * 3.2, objectFit: 'contain', padding: size * 0.06, borderRadius: size * 0.16, background: '#fff', flex: 'none' }} />
   const m = mono(kit.name)
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" style={{ flex: 'none' }}>

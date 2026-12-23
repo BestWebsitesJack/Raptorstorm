@@ -1,7 +1,7 @@
 export type ChannelKind = 'web' | 'gbp' | 'social' | 'email' | 'print'
 
 export interface Profile { id: string; email: string; full_name: string; role: 'staff' | 'client'; client_id: string | null }
-export interface Client { id: string; name: string; vertical: string; locations: number; plan: string; monthly_fee: number; website: string; address: string; audit_ready: boolean }
+export interface Client { id: string; name: string; vertical: string; locations: number; plan: string; monthly_fee: number; website: string; address: string; audit_ready: boolean; site_shot_url?: string; site_shot_mobile_url?: string; site_shot_at?: string | null }
 export interface BrandKit {
   client_id: string; name: string; tagline: string; primary_color: string; accent_color: string; bg_color: string
   head_font: string; body_font: string; phone: string; logo_url: string; voice_do: string[]; voice_avoid: string[]
