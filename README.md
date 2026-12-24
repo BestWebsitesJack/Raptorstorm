@@ -85,6 +85,22 @@ The page tells you what's wrong if a setting is missing:
 - **"Loading Brand OS…" that never goes away** means the build output directory isn't `dist`.
 - **"Connect Supabase"** means the two variables were missing when it built. Add them under **Settings > Variables and Secrets**, then retry the latest deployment.
 
+## Give each client their own look
+
+Each client's app can carry their own logo, colors and pictures of their real website.
+
+1. In the Supabase SQL Editor, run `supabase/migrations/20261223000000_site_look.sql`.
+2. Add clients on the **Clients** page. **Paste a list** takes one per line (`Name, website, industry`) or rows from a spreadsheet.
+3. Open a client and press **Pull from their website**. It finds their logo, colors, phone, tagline and address, and takes a computer and a phone picture. Check it, then **Save their look**. Anything it can't find, you can upload or type in.
+
+Reading the website works as soon as this is deployed (`functions/api/site-look.ts` runs on Cloudflare Pages). For **automatic pictures**, set this up once:
+
+1. In Cloudflare, go to **My Profile > API Tokens > Create Token > Create Custom Token**. Give it the account permission **Browser Run: Edit** and nothing else.
+2. In the **raptorstorm** Pages project, open **Settings > Variables and Secrets** and add `CF_ACCOUNT_ID` (your account ID) and `CF_BROWSER_TOKEN` (the token, as a Secret). Don't put `VITE_` in front of these: that would publish them.
+3. Retry the latest deployment.
+
+Cloudflare's free plan allows one picture every 10 seconds and 10 minutes of browser time a day. Without the token, you can still upload pictures yourself.
+
 ## Monthly brand score history
 
 The audit's score chart reads from `audit_scores`. To record a month, run `select public.snapshot_audit_scores();` in the SQL Editor. You can also schedule it with `pg_cron` for the 1st of each month:

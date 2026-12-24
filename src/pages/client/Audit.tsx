@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useClientCtx } from './context'
 import { firstOfMonth, monthName, score, shortDate } from '../../lib/brand'
+import { Logo } from '../../components/Logo'
 import { SearchFigures } from '../../components/SearchFigures'
 
 export default function Audit() {
@@ -25,7 +26,7 @@ export default function Audit() {
       <div className="head"><div><h1>Monthly report</h1><p>Your brand health, the checks behind it and what your team handled this month.</p></div><button className="btn pri noprint" onClick={() => window.print()}>Save as PDF</button></div>
       <article className="report">
         <div className="rcover">
-          <div><div style={{ color: '#C9B27A', fontWeight: 600 }}>{monthName(thisMonth)} {thisMonth.slice(0, 4)} brand audit</div><h2>{data.kit.name}</h2><div style={{ color: '#D8D3C6', marginTop: 6 }}>Prepared by Best Websites</div></div>
+          <div>{data.kit.logo_url && <div style={{ marginBottom: 14 }}><Logo kit={data.kit} size={48} /></div>}<div style={{ color: 'var(--sideaccent)', fontWeight: 600 }}>{monthName(thisMonth)} {thisMonth.slice(0, 4)} brand audit</div><h2>{data.kit.name}</h2><div style={{ color: '#D8D3C6', marginTop: 6 }}>Prepared by Best Websites</div></div>
           <div className="big">{sc}{prev && <small>{sc >= prev.score ? 'up' : 'down'} {Math.abs(sc - prev.score)} from {monthName(prev.month)}</small>}</div>
         </div>
         <div className="rbody">

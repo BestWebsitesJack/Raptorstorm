@@ -4,6 +4,8 @@ import { configured, supabase } from './lib/supabase'
 import { useClient } from './lib/clientData'
 import { must, useData } from './lib/useData'
 import { ClientCtx } from './pages/client/context'
+import { Logo } from './components/Logo'
+import { clientTheme } from './lib/theme'
 import { ErrorBox, ICONS, Loading, Shell } from './components/Shell'
 import Login, { ResetPassword } from './pages/Login'
 import Home from './pages/client/Home'
@@ -55,7 +57,8 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
   ]
   const who = data ? <><strong>{data.client.name}</strong>{data.client.plan} plan</> : null
   return (
-    <Shell nav={nav} who={who} title={data?.client.name ?? 'Brand OS'} switcher={staffClients && { clients: staffClients, current: clientId }}>
+    <Shell nav={nav} who={who} title={data?.client.name ?? 'Brand OS'} switcher={staffClients && { clients: staffClients, current: clientId }}
+      brand={data ? { logo: <Logo kit={data.kit} size={40} />, name: data.kit.name || data.client.name, theme: clientTheme(data.kit) } : undefined}>
       {asStaff && data && (
         <div className="preview-bar" role="status">
           <span><b>Previewing as the owner of {data.client.name}.</b> Read only, so nothing you do here is sent.</span>
@@ -119,7 +122,7 @@ function Agency() {
           <Routes>
             <Route path="/queue" element={<Queue onChange={onChange} />} />
             <Route path="/reports" element={<Reports onChange={onChange} />} />
-            <Route path="/clients" element={<Clients />} />
+            <Route path="/clients" element={<Clients onChange={onChange} />} />
             <Route path="/clients/:id" element={<ClientAdmin onChange={onChange} />} />
             <Route path="/plans" element={<Plans />} />
             <Route path="/orders" element={<Orders onChange={onChange} />} />
