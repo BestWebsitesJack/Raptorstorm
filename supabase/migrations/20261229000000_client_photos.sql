@@ -1,5 +1,5 @@
--- Photos clients send to the team, for their website, Google profile and social pages.
--- Safe to run more than once.
+-- Photos and new wording clients send to the team, for their website, Google profile and social pages.
+-- Safe to run more than once, including after an earlier copy of this file.
 
 create table if not exists public.client_photos (
   id           uuid primary key default gen_random_uuid(),
@@ -17,6 +17,8 @@ create table if not exists public.client_photos (
   check (path like client_id::text || '/%'),
   check (thumb_path is null or thumb_path like client_id::text || '/%')
 );
+-- What's in the photo, in the client's words. Also used as its alt text.
+alter table public.client_photos add column if not exists description text not null default '' check (char_length(description) <= 500);
 create index if not exists client_photos_status on public.client_photos (status, created_at desc);
 create index if not exists client_photos_client on public.client_photos (client_id, created_at desc);
 
@@ -60,6 +62,47 @@ begin
 end $$;
 revoke execute on function public.use_client_photos(uuid[], text) from public, anon;
 grant execute on function public.use_client_photos(uuid[], text) to authenticated;
+
+-- New wording for a page, sent with photos or on its own.
+create table if not exists public.client_texts (
+  id           uuid primary key default gen_random_uuid(),
+  client_id    uuid not null references public.clients(id) on delete cascade,
+  batch_id     uuid not null,                        -- matches the photos it was sent with, if any
+  page         text not null default '' check (char_length(page) <= 200),
+  body         text not null check (char_length(body) between 1 and 10000),
+  status       text not null default 'new' check (status in ('new','used','aside')),
+  uploaded_by  uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_at   timestamptz not null default now()
+);
+create index if not exists client_texts_status on public.client_texts (status, created_at desc);
+create index if not exists client_texts_client on public.client_texts (client_id, created_at desc);
+
+alter table public.client_texts enable row level security;
+grant select, insert, update, delete on public.client_texts to authenticated;
+drop policy if exists "read own texts" on public.client_texts;
+create policy "read own texts" on public.client_texts for select to authenticated using (can_see_client(client_id));
+drop policy if exists "send own texts" on public.client_texts;
+create policy "send own texts" on public.client_texts for insert to authenticated
+  with check (can_see_client(client_id) and uploaded_by = auth.uid() and status = 'new');
+drop policy if exists "remove own new texts" on public.client_texts;
+create policy "remove own new texts" on public.client_texts for delete to authenticated
+  using (can_see_client(client_id) and status = 'new');
+drop policy if exists "staff texts" on public.client_texts;
+create policy "staff texts" on public.client_texts for all to authenticated using (is_staff()) with check (is_staff());
+
+-- Staff mark wording as live, and the client gets one line in their feed.
+create or replace function public.finish_client_text(t uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare r client_texts;
+begin
+  if not is_staff() then raise exception 'staff only'; end if;
+  update client_texts set status = 'used' where id = t and status <> 'used' returning * into r;
+  if not found then raise exception 'That wording was already marked done.'; end if;
+  insert into activity (client_id, channel_label, body)
+  values (r.client_id, 'Website', 'Updated your website with the wording you sent' || case when r.page <> '' then ' (' || r.page || ')' else '' end || '.');
+end $$;
+revoke execute on function public.finish_client_text(uuid) from public, anon;
+grant execute on function public.finish_client_text(uuid) to authenticated;
 
 -- Photo files are private: only that client and the team can open them.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

@@ -323,4 +323,9 @@ tfoot th,tfoot td{border-top:2px solid var(--line);border-bottom:0;padding:12px 
 .pdrop{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;color:#fff;font-size:20px;line-height:1;display:grid;place-items:center}
 .pdrop::before{content:"";position:absolute;inset:7px;border-radius:50%;background:rgba(0,0,0,.65);z-index:-1}
 .pdrop{z-index:0}
+.pgrid.roomy{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
+@media(min-width:861px){.pgrid.roomy{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+.pgrid textarea{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--bg);font-size:16px;line-height:1.35;resize:vertical}
+.words{background:var(--soft);border-radius:10px;padding:14px 16px;margin-top:14px}
+.words p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}
 .pname{font-size:19px;font-weight:700}

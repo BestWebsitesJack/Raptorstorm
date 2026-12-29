@@ -51,7 +51,7 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
   const nav = [
     { to: `${base}/home`, label: 'Home', ico: ICONS.home },
     { to: `${base}/kit`, label: 'Brand kit', short: 'Brand', ico: ICONS.kit },
-    { to: `${base}/photos`, label: 'Photos', ico: ICONS.photos },
+    { to: `${base}/photos`, label: 'Photos and wording', short: 'Photos', ico: ICONS.photos },
     { to: `${base}/channels`, label: 'Where you appear', short: 'Channels', ico: ICONS.channels, mobile: false },
     { to: `${base}/search`, label: 'Google report', short: 'Google', ico: ICONS.search },
     { to: `${base}/audit`, label: 'Monthly report', short: 'Report', ico: ICONS.audit, mobile: false },
@@ -64,7 +64,7 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
       brand={data ? { logo: <Logo kit={data.kit} size={40} />, name: data.kit.name || data.client.name, theme: clientTheme(data.kit) } : undefined}>
       {asStaff && data && (
         <div className="preview-bar" role="status">
-          <span><b>Previewing as the owner of {data.client.name}.</b> Nothing you do here is sent, except photos you add on the Photos page.</span>
+          <span><b>Previewing as the owner of {data.client.name}.</b> Nothing you do here is sent, except on the Photos and wording page.</span>
           <Link to={`/clients/${clientId}`}>Back to agency</Link>
         </div>
       )}
@@ -107,15 +107,15 @@ function Agency() {
     return r.error ? 0 : r.count ?? 0
   }, [])
   const newPhotos = useData(async () => {
-    const r = await supabase.from('client_photos').select('id', { count: 'exact', head: true }).eq('status', 'new')
-    return r.error ? 0 : r.count ?? 0
+    const r = await Promise.all((['client_photos', 'client_texts'] as const).map(t => supabase.from(t).select('id', { count: 'exact', head: true }).eq('status', 'new')))
+    return r.reduce((n, x) => n + (x.count ?? 0), 0)
   }, [])
   const clients = useData(async () => must(await supabase.from('clients').select('id,name').order('name')) as ClientRef[], [])
   const onChange = () => { pending.reload(); clients.reload(); newOrders.reload(); newPhotos.reload() }
   const nav = [
     { to: '/queue', label: 'To approve', short: 'Approve', ico: ICONS.queue, badge: pending.data ?? 0 },
     { to: '/orders', label: 'Orders', ico: ICONS.orders, badge: newOrders.data ?? 0 },
-    { to: '/photos', label: 'Photos', ico: ICONS.photos, badge: newPhotos.data ?? 0 },
+    { to: '/photos', label: 'Photos and wording', short: 'Photos', ico: ICONS.photos, badge: newPhotos.data ?? 0 },
     { to: '/reports', label: 'Reports', ico: ICONS.reports },
     { to: '/clients', label: 'Clients', ico: ICONS.clients },
     { to: '/finance', label: 'Finance', ico: ICONS.finance },

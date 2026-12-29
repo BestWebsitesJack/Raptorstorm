@@ -99,7 +99,7 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
     <>
       <div className="head">
         <div><Link className="backlink" to="/clients">← All clients</Link><h1 style={{ marginTop: 6 }}>{c.name}</h1><p>{c.audit_ready ? `Health ${score(data.checks)} of 100` : 'First audit not published yet'} · {c.plan} plan</p></div>
-        <div className="row"><Link className="btn" to={`/photos?client=${c.id}`}>Photos they sent</Link><Link className="btn pri" to={`/view/${c.id}/home`}>Preview as the owner</Link></div>
+        <div className="row"><Link className="btn" to={`/photos?client=${c.id}`}>Photos and wording</Link><Link className="btn pri" to={`/view/${c.id}/home`}>Preview as the owner</Link></div>
       </div>
       {err && <p className="err" role="alert" style={{ marginBottom: 12 }}>{err}</p>}
       {doneCount < steps.length && (

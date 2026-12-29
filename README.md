@@ -101,9 +101,9 @@ Reading the website works as soon as this is deployed (`functions/api/site-look.
 
 Cloudflare's free plan allows one picture every 10 seconds and 10 minutes of browser time a day. Without the token, you can still upload pictures yourself.
 
-## Photos from clients
+## Photos and wording from clients
 
-Owners send photos from their **Photos** page, and they land in the team's **Photos** inbox under that client's name. Files are private to the client and the team.
+Owners send photos (each with an optional description) and new website wording from **Photos and wording**. It lands in the team's inbox under that client's name, where it can be downloaded one photo at a time or as a zip that includes the text. Files are private to the client and the team.
 
 Run `supabase/migrations/20261229000000_client_photos.sql` once in the Supabase SQL Editor to switch it on.
 
