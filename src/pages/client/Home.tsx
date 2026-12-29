@@ -47,6 +47,7 @@ export default function Home() {
             <h1>{greeting()}{first}</h1><p>{sub}</p>
             <div className="row">
               <a className="btn gold" href={`https://${siteDomain(data.client)}`} target="_blank" rel="noreferrer">Visit your website</a>
+              <Link className="btn ghost" to={`${base}/photos`}>Send us photos</Link>
               <Link className="btn ghost" to={`${base}/audit`}>Monthly report</Link>
             </div>
           </div>
@@ -55,7 +56,7 @@ export default function Home() {
       ) : (
         <div className="head">
           <div><h1>{greeting()}{first}</h1><p>{sub}</p></div>
-          <Link className="btn" to={`${base}/audit`}>Monthly report</Link>
+          <div className="row"><Link className="btn gold" to={`${base}/photos`}>Send us photos</Link><Link className="btn" to={`${base}/audit`}>Monthly report</Link></div>
         </div>
       )}
 

@@ -21,6 +21,7 @@ export const ICONS = {
   queue: 'M4 6h16M4 12h16M4 18h10',
   reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   plan: 'M3 7h18v12H3zM3 11h18M7 15h4',
+  photos: 'M4 8h4l1.5-3h5L16 8h4v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   order: 'M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0',
   orders: 'M3 5h2l2.5 11h10L20 8H6.5M9 20a1 1 0 1 0 0 .01M17 20a1 1 0 1 0 0 .01',
   finance: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',

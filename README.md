@@ -101,6 +101,12 @@ Reading the website works as soon as this is deployed (`functions/api/site-look.
 
 Cloudflare's free plan allows one picture every 10 seconds and 10 minutes of browser time a day. Without the token, you can still upload pictures yourself.
 
+## Photos from clients
+
+Owners send photos from their **Photos** page, and they land in the team's **Photos** inbox under that client's name. Files are private to the client and the team.
+
+Run `supabase/migrations/20261229000000_client_photos.sql` once in the Supabase SQL Editor to switch it on.
+
 ## Monthly brand score history
 
 The audit's score chart reads from `audit_scores`. To record a month, run `select public.snapshot_audit_scores();` in the SQL Editor. You can also schedule it with `pg_cron` for the 1st of each month:
