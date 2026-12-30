@@ -107,6 +107,17 @@ Owners send photos (each with an optional description) and new website wording f
 
 Run `supabase/migrations/20261229000000_client_photos.sql` once in the Supabase SQL Editor to switch it on.
 
+## Google Analytics and Search Console
+
+Sign in to Google once and Brand OS can fill in any client's monthly report. Access is read-only.
+
+1. In the Supabase SQL Editor, run `supabase/migrations/20261230000000_google.sql`.
+2. Open any client. The **Google numbers** card lists the one-time Google Cloud and Cloudflare steps (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), including the exact redirect address to use.
+3. Press **Connect Google**, then choose that client's Analytics property and Search Console site.
+4. In **Reports**, press **Pull from Google**, check the numbers and send.
+
+The Google sign-in is encrypted with a key made from `GOOGLE_CLIENT_SECRET` before it's stored, so changing that secret means connecting again. The code is in `functions/api/google.ts`.
+
 ## Monthly brand score history
 
 The audit's score chart reads from `audit_scores`. To record a month, run `select public.snapshot_audit_scores();` in the SQL Editor. You can also schedule it with `pg_cron` for the 1st of each month:
@@ -117,6 +128,6 @@ select cron.schedule('brand-score-snapshot', '0 6 1 * *', 'select public.snapsho
 
 ## Not in Version 1 yet
 
-- Automatic imports from Google Search Console, Analytics and Business Profile. Numbers are entered on the Reports page for now.
+- Automatic imports from Google Business Profile. Calls and direction requests are typed in on the Reports page for now.
 - Publishing approved changes to the actual channels automatically. Approval records the change and tells the client, and the team makes the change by hand.
 - Emailing the audit PDF on the 1st of the month.

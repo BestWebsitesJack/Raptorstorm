@@ -7,6 +7,7 @@ import { CHANNELS, score } from '../../lib/brand'
 import type { Channel, Check, Client, Profile } from '../../lib/types'
 import { ErrorBox, Loading } from '../../components/Shell'
 import BillingCard from '../../components/BillingCard'
+import GoogleCard from '../../components/GoogleCard'
 import LookCard from '../../components/LookCard'
 import SpecialPrices from '../../components/SpecialPrices'
 
@@ -72,6 +73,7 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
   const steps = [
     { done: !!(c.website && c.address), label: 'Fill in business details (website and address)' },
     { done: !!c.site_shot_url, label: 'Add their logo, colors and website pictures' },
+    { done: !!(c.ga_property_id && c.gsc_site), label: 'Choose their Google Analytics and Search Console' },
     { done: c.audit_ready, label: 'Review the checks and publish the first audit' },
     { done: data.invites.length > 0 || data.people.length > 0, label: 'Invite the owner' },
     { done: data.people.length > 0, label: 'Owner signs up' },
@@ -109,6 +111,7 @@ export default function ClientAdmin({ onChange }: { onChange: () => void }) {
         </section>
       )}
       <div style={{ marginBottom: 16 }}><LookCard key={c.id} client={c} onSaved={() => { reload(); onChange() }} /></div>
+      <div style={{ marginBottom: 16 }}><GoogleCard key={c.id} client={c} onSaved={reload} /></div>
       <div className="grid g2" style={{ marginBottom: 16, alignItems: 'start' }}>
         <BillingCard clientId={c.id} onChange={() => { reload(); onChange() }} />
         <SpecialPrices clientId={c.id} name={c.name} />

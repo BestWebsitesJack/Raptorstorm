@@ -4,12 +4,10 @@
 // Staff only. It saves nothing: the app shows the result, and staff choose what to keep.
 // Pictures need CF_ACCOUNT_ID and CF_BROWSER_TOKEN set in Cloudflare Pages (see README).
 
+import { fail, json, staffDb, type DbEnv } from '../_lib/staff.ts'
 import { parseSite, siteUrl } from '../../src/lib/siteParse.ts'
 
-export interface Env { VITE_SUPABASE_URL?: string; VITE_SUPABASE_ANON_KEY?: string; CF_ACCOUNT_ID?: string; CF_BROWSER_TOKEN?: string }
-
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
-const fail = (status: number, code: string, message: string) => json({ code, message }, status)
+export interface Env extends DbEnv { CF_ACCOUNT_ID?: string; CF_BROWSER_TOKEN?: string }
 
 const VIEW = {
   desktop: { width: 1440, height: 900, deviceScaleFactor: 1 },
@@ -57,20 +55,14 @@ async function logoData(src: string) {
 }
 
 export async function onRequestPost({ request, env }: { request: Request; env: Env }): Promise<Response> {
-  const auth = request.headers.get('authorization') ?? ''
-  const db = env.VITE_SUPABASE_URL?.replace(/\/$/, ''), key = env.VITE_SUPABASE_ANON_KEY
-  if (!db || !key) return fail(500, 'setup', 'The Supabase settings are missing in Cloudflare Pages.')
-  if (!/^Bearer \S+$/.test(auth)) return fail(401, 'auth', 'Sign in first.')
+  const db = await staffDb(request, env)
+  if (db instanceof Response) return db
 
   const body = await request.json().catch(() => null) as { client_id?: unknown; want?: unknown } | null
   const id = String(body?.client_id ?? ''), want = String(body?.want ?? '')
   if (!/^[0-9a-f-]{36}$/i.test(id) || !['brand', 'desktop', 'mobile'].includes(want)) return fail(400, 'request', 'That request isn’t valid.')
 
-  // Ask the database, as the signed-in person, whether they're staff and what the client's website is.
-  const headers = { apikey: key, authorization: auth, 'content-type': 'application/json' }
-  const staff = await fetch(`${db}/rest/v1/rpc/is_staff`, { method: 'POST', headers, body: '{}' })
-  if (!staff.ok || (await staff.json()) !== true) return fail(403, 'auth', 'Only the Best Websites team can do this.')
-  const found = await fetch(`${db}/rest/v1/clients?id=eq.${id}&select=website`, { headers })
+  const found = await fetch(`${db.url}/rest/v1/clients?id=eq.${id}&select=website`, { headers: db.headers })
   const rows = found.ok ? await found.json() as { website: string }[] : []
   if (!rows[0]) return fail(404, 'client', 'That client wasn’t found.')
   const url = siteUrl(rows[0].website)

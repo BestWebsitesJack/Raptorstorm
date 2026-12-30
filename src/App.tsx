@@ -21,6 +21,7 @@ import Orders from './pages/agency/Orders'
 import Catalog from './pages/agency/Catalog'
 import Finance from './pages/agency/Finance'
 import Plans from './pages/agency/Plans'
+import { GoogleConnected } from './components/GoogleCard'
 import PayNotice from './components/PayNotice'
 import Queue from './pages/agency/Queue'
 import Reports from './pages/agency/Reports'
@@ -137,6 +138,7 @@ function Agency() {
             <Route path="/plans" element={<Plans />} />
             <Route path="/orders" element={<Orders onChange={onChange} />} />
             <Route path="/catalog" element={<Catalog />} />
+            <Route path="/google-connected" element={<GoogleConnected />} />
             <Route path="/finance" element={<Finance />} />
             <Route path="*" element={<Navigate to="/queue" replace />} />
           </Routes>

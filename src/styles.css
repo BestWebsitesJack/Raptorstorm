@@ -329,3 +329,8 @@ tfoot th,tfoot td{border-top:2px solid var(--line);border-bottom:0;padding:12px 
 .words{background:var(--soft);border-radius:10px;padding:14px 16px;margin-top:14px}
 .words p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}
 .pname{font-size:19px;font-weight:700}
+
+/* Google connection */
+.gsetup ol{margin:12px 0;padding-left:22px;display:grid;gap:10px}
+.gsetup a{color:var(--gold);font-weight:600}
+.gsetup .copybox{display:block;user-select:all;overflow-wrap:anywhere;margin-top:6px}
