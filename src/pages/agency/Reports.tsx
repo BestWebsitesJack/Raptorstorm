@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { must, useData } from '../../lib/useData'
 import { useToast } from '../../lib/toast'
 import { firstOfMonth, monthName } from '../../lib/brand'
 import type { Client, Query, SearchReport, Source } from '../../lib/types'
+import { google } from '../../lib/api'
+import type { GoogleMonth } from '../../lib/google'
 import { ErrorBox, Loading } from '../../components/Shell'
 import { METRICS, SearchFigures } from '../../components/SearchFigures'
 
@@ -35,9 +38,12 @@ function autoSummary(r: SearchReport, p?: SearchReport) {
 export default function Reports({ onChange }: { onChange: () => void }) {
   const toast = useToast()
   const clients = useData(async () => must(await supabase.from('clients').select('*').order('name')) as Client[], [])
-  const [clientId, setClientId] = useState('')
+  const [params] = useSearchParams()
+  const [clientId, setClientId] = useState(params.get('client') ?? '')
+  const [pulling, setPulling] = useState(false)
+  const [notes, setNotes] = useState<string[]>([])
   const [month, setMonth] = useState(lastMonth())
-  useEffect(() => { if (!clientId && clients.data?.length) setClientId(clients.data[0].id) }, [clients.data, clientId])
+  useEffect(() => { if (clients.data?.length && !clients.data.some(c => c.id === clientId)) setClientId(clients.data[0].id) }, [clients.data, clientId])
 
   const reps = useData(async () => {
     if (!clientId) return [] as SearchReport[]
@@ -48,6 +54,7 @@ export default function Reports({ onChange }: { onChange: () => void }) {
   const [qText, setQText] = useState(''), [sText, setSText] = useState(''), [nText, setNText] = useState('')
   useEffect(() => {
     if (!reps.data || !clientId) return
+    setNotes([])
     const found = reps.data.find(x => x.month === month) ?? blank(clientId, month)
     setR(found); setQText(qToText(found.queries)); setSText(sToText(found.sources)); setNText(found.next_steps.join('\n'))
   }, [reps.data, month, clientId])
@@ -59,6 +66,24 @@ export default function Reports({ onChange }: { onChange: () => void }) {
   const prev = reps.data?.find(x => x.month < month)
   const full = r && { ...r, queries: textToQ(qText), sources: textToS(sText), next_steps: nText.split('\n').map(s => s.trim()).filter(Boolean) }
   const words = r?.summary.split(/\s+/).filter(Boolean).length ?? 0
+
+  const client = clients.data.find(c => c.id === clientId)
+  const linked = !!(client?.ga_property_id || client?.gsc_site)
+  const early = month >= firstOfMonth()
+
+  /** Fills the form from Google. Anything Google can't answer keeps what's already typed. */
+  async function pull() {
+    setPulling(true); setNotes([])
+    try {
+      const g = await google<GoogleMonth>('month', { client_id: clientId, month })
+      if (g.search) setQText(qToText(g.search.queries))
+      if (g.analytics) setSText(sToText(g.analytics.sources))
+      setR(x => x && { ...x, ...(g.search && { clicks: g.search.clicks, impressions: g.search.impressions }), ...(g.analytics && { sessions: g.analytics.sessions, forms: g.analytics.forms }) })
+      setNotes(g.problems)
+      if (g.search || g.analytics) toast('Filled in from Google. Check it, then save.')
+    } catch (e) { setNotes([(e as Error).message]) }
+    setPulling(false)
+  }
 
   async function save(send: boolean) {
     if (!full) return
@@ -76,18 +101,23 @@ export default function Reports({ onChange }: { onChange: () => void }) {
 
   return (
     <>
-      <div className="head"><div><h1>Search reports</h1><p>Enter the month’s Google numbers, write the plain-English version, then send it to the client.</p></div>
+      <div className="head"><div><h1>Search reports</h1><p>Pull the month’s Google numbers, write the plain-English version, then send it to the client.</p></div>
         {r && <span className={`pill ${r.status === 'sent' ? 'ok' : 'fix'}`}>{r.status === 'sent' ? 'Sent to client' : r.id ? 'Draft' : 'Not started'}</span>}</div>
       <div className="inline" style={{ marginBottom: 14 }}>
-        <select value={clientId} onChange={e => setClientId(e.target.value)} aria-label="Client">{clients.data.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        <input type="month" value={month.slice(0, 7)} onChange={e => e.target.value && setMonth(e.target.value + '-01')} aria-label="Month" />
+        <select value={clientId} onChange={e => setClientId(e.target.value)} aria-label="Client" disabled={pulling}>{clients.data.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <input type="month" value={month.slice(0, 7)} onChange={e => e.target.value && setMonth(e.target.value + '-01')} aria-label="Month" disabled={pulling} />
       </div>
       {reps.error && <ErrorBox msg={reps.error} />}
       {r && full && (
         <div className="grid g2">
           <section className="card">
             <h2>Numbers from Google</h2>
-            <p className="muted sm" style={{ marginBottom: 8 }}>From Search Console, Analytics and Business Profile. Automatic import comes in a later version.</p>
+            {linked
+              ? <div className="row" style={{ marginBottom: 10 }}><button className="btn gold" disabled={pulling || month > firstOfMonth()} onClick={pull}>{pulling ? 'Asking Google…' : `Pull ${monthName(month)} from Google`}</button>
+                  {early && <span className="muted sm">This month isn’t over, so these numbers will still change.</span>}</div>
+              : <p className="sm" style={{ marginBottom: 10 }}><Link to={`/clients/${clientId}#google`} style={{ color: 'var(--gold)', fontWeight: 600 }}>Connect {client?.name ?? 'this client'}’s Google accounts</Link> to fill this in for you, or type the numbers.</p>}
+            {notes.map(n => <p key={n} className="sm" role="status" style={{ marginBottom: 8, color: 'var(--warn)' }}>{n}</p>)}
+            <p className="muted sm" style={{ marginBottom: 8 }}>Calls and direction requests come from Business Profile, under Performance. Type those in by hand for now.</p>
             <div className="tbl"><table><thead><tr><th>Google calls it</th><th className="n">{monthName(month, 'short')}</th><th className="n">{prev ? monthName(prev.month, 'short') : 'Before'}</th></tr></thead>
               <tbody>{METRICS.map(m => (
                 <tr key={m.k}><td>{m.raw}<div className="muted sm">Client sees: {m.plain}</div></td>

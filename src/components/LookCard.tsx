@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { ApiError, callApi } from '../lib/api'
 import { must, useData } from '../lib/useData'
 import { useToast } from '../lib/toast'
 import { hx } from '../lib/brand'
@@ -15,25 +16,13 @@ const START = { primary: '#1A2744', accent: '#B8860B' }
 const HEX = /^#[0-9a-f]{6}$/i
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-class PullError extends Error { constructor(public code: string, message: string) { super(message) } }
-
-async function ask(clientId: string, want: 'brand' | Shot): Promise<Response> {
-  const { data } = await supabase.auth.getSession()
-  const res = await fetch('/api/site-look', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token ?? ''}` },
-    body: JSON.stringify({ client_id: clientId, want }),
-  })
-  if (res.ok && !res.headers.get('content-type')?.startsWith('text/html')) return res
-  const e = await res.json().catch(() => null) as { code?: string; message?: string } | null
-  throw new PullError(e?.code ?? 'offline', e?.message ?? 'The website reader isn’t running here. It works on the live site.')
-}
+const ask = (clientId: string, want: 'brand' | Shot) => callApi('/api/site-look', { client_id: clientId, want })
 
 /** Cloudflare's free plan allows one picture every 10 seconds, so wait and retry when it says it's busy. */
 async function takeShot(clientId: string, kind: Shot): Promise<Blob> {
   for (let i = 0; ; i++) {
     try { return await (await ask(clientId, kind)).blob() }
-    catch (e) { if (i >= 3 || !(e instanceof PullError) || e.code !== 'busy') throw e; await wait(11_000) }
+    catch (e) { if (i >= 3 || !(e instanceof ApiError) || e.code !== 'busy') throw e; await wait(11_000) }
   }
 }
 
@@ -97,7 +86,7 @@ export default function LookCard({ client, onSaved }: { client: Client; onSaved:
       }
       catch (e) {
         problems.push((e as Error).message)
-        if (e instanceof PullError && ['shots_setup', 'offline', 'auth', 'website', 'setup'].includes(e.code)) break
+        if (e instanceof ApiError && ['shots_setup', 'offline', 'auth', 'website', 'setup'].includes(e.code)) break
       }
     }
     if (live.current) { setErrs([...new Set(problems)]); setStep('') }
