@@ -2,7 +2,7 @@ import { palette, type Palette } from './color.ts'
 
 export interface LogoArt { canvas: HTMLCanvasElement; look: Palette }
 
-function load(src: string) {
+export function load(src: string) {
   return new Promise<HTMLImageElement>((ok, no) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'

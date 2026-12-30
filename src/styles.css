@@ -302,3 +302,30 @@ tfoot th,tfoot td{border-top:2px solid var(--line);border-bottom:0;padding:12px 
 .shotbox.mobile .pic{aspect-ratio:9/19}
 .shotbox img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 @media(max-width:1000px){.hero{grid-template-columns:minmax(0,1fr);padding:24px}.look{grid-template-columns:minmax(0,1fr)}}
+
+/* Photos from clients */
+.dropzone{position:relative;display:grid;gap:4px;justify-items:center;text-align:center;padding:30px 16px;border:2px dashed var(--goldf);border-radius:12px;background:var(--bg);cursor:pointer}
+.dropzone b{font-size:18px}
+.dropzone:hover,.dropzone.over{background:var(--soft)}
+.dropzone:focus-within{outline:2px solid var(--goldf);outline-offset:2px}
+.pgrid{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.pgrid li{position:relative}
+.pgrid img,.nopic{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--soft)}
+.nopic{display:grid;place-content:center;text-align:center;font-size:14px;font-weight:600;color:var(--muted)}
+.nopic small{display:block;font-weight:400}
+.pgrid li.chosen img,.pgrid li.chosen .nopic{outline:3px solid var(--goldf)}
+.pgrid li.problem img,.pgrid li.problem .nopic{outline:3px solid var(--bad)}
+.pcap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px;margin-top:6px;font-size:14px}
+.pcap .linkbtn{color:var(--muted)}
+.pcap .pill{white-space:normal}
+.pcap label{display:flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.pcap input{width:18px;height:18px}
+.pdrop{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;color:#fff;font-size:20px;line-height:1;display:grid;place-items:center}
+.pdrop::before{content:"";position:absolute;inset:7px;border-radius:50%;background:rgba(0,0,0,.65);z-index:-1}
+.pdrop{z-index:0}
+.pgrid.roomy{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
+@media(min-width:861px){.pgrid.roomy{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+.pgrid textarea{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--bg);font-size:16px;line-height:1.35;resize:vertical}
+.words{background:var(--soft);border-radius:10px;padding:14px 16px;margin-top:14px}
+.words p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}
+.pname{font-size:19px;font-weight:700}

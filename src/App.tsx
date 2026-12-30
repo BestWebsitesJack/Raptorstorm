@@ -15,6 +15,8 @@ import Search from './pages/client/Search'
 import Audit from './pages/client/Audit'
 import MyPlan from './pages/client/MyPlan'
 import Order from './pages/client/Order'
+import Photos from './pages/client/Photos'
+import PhotoInbox from './pages/agency/Photos'
 import Orders from './pages/agency/Orders'
 import Catalog from './pages/agency/Catalog'
 import Finance from './pages/agency/Finance'
@@ -49,6 +51,7 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
   const nav = [
     { to: `${base}/home`, label: 'Home', ico: ICONS.home },
     { to: `${base}/kit`, label: 'Brand kit', short: 'Brand', ico: ICONS.kit },
+    { to: `${base}/photos`, label: 'Photos and wording', short: 'Photos', ico: ICONS.photos },
     { to: `${base}/channels`, label: 'Where you appear', short: 'Channels', ico: ICONS.channels, mobile: false },
     { to: `${base}/search`, label: 'Google report', short: 'Google', ico: ICONS.search },
     { to: `${base}/audit`, label: 'Monthly report', short: 'Report', ico: ICONS.audit, mobile: false },
@@ -61,7 +64,7 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
       brand={data ? { logo: <Logo kit={data.kit} size={40} />, name: data.kit.name || data.client.name, theme: clientTheme(data.kit) } : undefined}>
       {asStaff && data && (
         <div className="preview-bar" role="status">
-          <span><b>Previewing as the owner of {data.client.name}.</b> Read only, so nothing you do here is sent.</span>
+          <span><b>Previewing as the owner of {data.client.name}.</b> Nothing you do here is sent, except on the Photos and wording page.</span>
           <Link to={`/clients/${clientId}`}>Back to agency</Link>
         </div>
       )}
@@ -71,6 +74,7 @@ function ClientArea({ clientId, base, staffClients }: { clientId: string; base: 
           <Routes>
             <Route path="home" element={<Home />} />
             <Route path="kit" element={<BrandKit />} />
+            <Route path="photos" element={<Photos />} />
             <Route path="channels" element={<Channels />} />
             <Route path="search" element={<Search />} />
             <Route path="audit" element={<Audit />} />
@@ -102,11 +106,16 @@ function Agency() {
     const r = await supabase.from('orders').select('id', { count: 'exact', head: true }).in('status', ['quote_requested', 'requested'])
     return r.error ? 0 : r.count ?? 0
   }, [])
+  const newPhotos = useData(async () => {
+    const r = await Promise.all((['client_photos', 'client_texts'] as const).map(t => supabase.from(t).select('id', { count: 'exact', head: true }).eq('status', 'new')))
+    return r.reduce((n, x) => n + (x.count ?? 0), 0)
+  }, [])
   const clients = useData(async () => must(await supabase.from('clients').select('id,name').order('name')) as ClientRef[], [])
-  const onChange = () => { pending.reload(); clients.reload(); newOrders.reload() }
+  const onChange = () => { pending.reload(); clients.reload(); newOrders.reload(); newPhotos.reload() }
   const nav = [
     { to: '/queue', label: 'To approve', short: 'Approve', ico: ICONS.queue, badge: pending.data ?? 0 },
     { to: '/orders', label: 'Orders', ico: ICONS.orders, badge: newOrders.data ?? 0 },
+    { to: '/photos', label: 'Photos and wording', short: 'Photos', ico: ICONS.photos, badge: newPhotos.data ?? 0 },
     { to: '/reports', label: 'Reports', ico: ICONS.reports },
     { to: '/clients', label: 'Clients', ico: ICONS.clients },
     { to: '/finance', label: 'Finance', ico: ICONS.finance },
@@ -121,6 +130,7 @@ function Agency() {
         <Shell nav={nav} who={<><strong>Best Websites</strong>Agency view</>} title="Best Websites" switcher={{ clients: list, current: 'agency' }}>
           <Routes>
             <Route path="/queue" element={<Queue onChange={onChange} />} />
+            <Route path="/photos" element={<PhotoInbox clients={list} onChange={onChange} />} />
             <Route path="/reports" element={<Reports onChange={onChange} />} />
             <Route path="/clients" element={<Clients onChange={onChange} />} />
             <Route path="/clients/:id" element={<ClientAdmin onChange={onChange} />} />
