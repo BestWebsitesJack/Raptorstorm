@@ -60,6 +60,7 @@ export default function Login() {
             {mode === 'in' ? 'New here? Create an account' : 'Have an account? Sign in'}</button>
           {mode === 'in' && <button type="button" className="linkbtn" style={{ color: 'var(--muted)' }} onClick={reset} disabled={busy}>Forgot password</button>}
         </div>
+        <p className="legal"><a href="/about">About Brand OS</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       </form>
     </div>
   )

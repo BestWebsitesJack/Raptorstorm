@@ -72,7 +72,7 @@ export default function GoogleCard({ client, onSaved }: { client: Client; onSave
       {st && !st.ready && <SetupSteps />}
       {(reconnect || (st?.ready && !st.connected)) && (
         <div>
-          <p style={{ marginBottom: 12 }}>Sign in once with the Google account that can open your clients’ Analytics and Search Console. It covers every client, and can only read, never change anything.</p>
+          <p style={{ marginBottom: 12 }}>Sign in once with the Google account that can open your clients’ Analytics and Search Console. It covers every client, and can only read, never change anything. <a href="/privacy#google" target="_blank" rel="noreferrer">What we read and keep</a></p>
           <button className="btn gold" disabled={busy} onClick={connect}>{busy ? 'Opening Google…' : 'Connect Google'}</button>
         </div>
       )}
@@ -108,13 +108,17 @@ export default function GoogleCard({ client, onSaved }: { client: Client; onSave
 }
 
 function SetupSteps() {
-  const back = `${window.location.origin}/google-connected`
+  const site = window.location.origin
+  const back = `${site}/google-connected`
   return (
     <div className="gsetup">
       <p><b>One-time setup, about 10 minutes.</b> After this, every client works from one Google sign-in.</p>
       <ol>
         <li>Open <a href={APIS} target="_blank" rel="noreferrer">this Google Cloud page</a>, signed in with the Google account that sees your clients’ Analytics. Create a project called <b>Brand OS</b> if it asks, and turn on the three APIs.</li>
         <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noreferrer">Google Auth Platform</a> and press <b>Get started</b>. App name <b>Brand OS</b>, your email, and choose <b>External</b>.</li>
+        <li>Under <b>Branding</b>, choose a support email. In <b>App domain</b>, fill in:
+          <code className="copybox">{`Home page: ${site}/about\nPrivacy policy: ${site}/privacy\nTerms of service: ${site}/terms`}</code>
+          Under <b>Authorized domains</b>, add <b>{window.location.hostname}</b>. Add your email under <b>Developer contact information</b>, then <b>Save</b>. Leave the logo empty.</li>
         <li>Under <b>Audience</b>, press <b>Publish app</b>. If you skip this, Google signs you out every 7 days.</li>
         <li>Under <b>Clients</b>, press <b>Create client</b> and choose <b>Web application</b>. Under <b>Authorized redirect URIs</b>, add exactly:<code className="copybox">{back}</code></li>
         <li>Google shows a <b>Client ID</b> and a <b>Client secret</b>. Keep that window open, because it shows the secret only once. In Cloudflare, open the <b>raptorstorm</b> project, then <b>Settings &gt; Variables and Secrets</b>, and add them as <code>GOOGLE_CLIENT_ID</code> (Text) and <code>GOOGLE_CLIENT_SECRET</code> (Secret).</li>
