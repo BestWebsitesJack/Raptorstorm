@@ -125,8 +125,9 @@ function ItemFields({ i, cats, vendors }: { i?: CatalogItem; cats: string[]; ven
       <div className="field" style={{ maxWidth: 440 }}>
         <label htmlFor={`if-${id}`}>Feature in “What’s trending” on client home pages</label>
         <select id={`if-${id}`} name="featured" defaultValue={i?.featured_rank ?? ''}>
-          <option value="">Not featured</option><option value="1">1st pick</option><option value="2">2nd pick</option><option value="3">3rd pick</option>
+          <option value="">Not featured</option><option value="1">1st pick</option><option value="2">2nd pick</option><option value="3">3rd pick</option><option value="4">4th pick</option><option value="5">5th pick</option>
         </select>
+        {i?.is_new != null && <label className="sm row" style={{ gap: 6, marginTop: 8 }}><input type="checkbox" name="isnew" defaultChecked={i.is_new} /> Label it “New idea” instead of “Popular”</label>}
       </div>
     </>
   )
@@ -145,7 +146,7 @@ function ItemEditor({ i, cost, plans, pp, vendors, cats, onDone }: { i: CatalogI
     const costC = parseDollars(fd.get('cost')), markup = Number(fd.get('markup'))
     if (Number.isNaN(costC) || !(markup >= 0)) return setErr('Cost should be a dollar amount and markup a percent.')
     const [a, b] = await Promise.all([
-      supabase.from('catalog_items').update(v).eq('id', i.id),
+      supabase.from('catalog_items').update({ ...v, ...(i.is_new != null && { is_new: fd.get('isnew') === 'on' }) }).eq('id', i.id),
       supabase.from('catalog_costs').upsert({ item_id: i.id, cost_cents: costC, markup_pct: markup, vendor: String(fd.get('vendor')).trim(), vendor_sku: String(fd.get('sku')).trim(), notes: String(fd.get('cnotes')).trim() }),
     ])
     const er = a.error ?? b.error
