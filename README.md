@@ -116,6 +116,8 @@ Sign in to Google once and Brand OS can fill in any client's monthly report. Acc
 3. Press **Connect Google**, then choose that client's Analytics property and Search Console site.
 4. In **Reports**, press **Pull from Google**, check the numbers and send.
 
+Google asks for a public home page, privacy policy and terms before it lets you publish the app. They're `about.html`, `privacy.html` and `terms.html`, served at `/about`, `/privacy` and `/terms` without signing in. If you change what the app reads from Google or keeps, update `privacy.html` too.
+
 The Google sign-in is encrypted with a key made from `GOOGLE_CLIENT_SECRET` before it's stored, so changing that secret means connecting again. The code is in `functions/api/google.ts`.
 
 ## Monthly brand score history

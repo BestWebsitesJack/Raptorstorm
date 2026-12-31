@@ -334,3 +334,17 @@ tfoot th,tfoot td{border-top:2px solid var(--line);border-bottom:0;padding:12px 
 .gsetup ol{margin:12px 0;padding-left:22px;display:grid;gap:10px}
 .gsetup a{color:var(--gold);font-weight:600}
 .gsetup .copybox{display:block;user-select:all;overflow-wrap:anywhere;margin-top:6px}
+
+/* Public pages: about, privacy, terms */
+.doc header,.doc main,.doc footer{max-width:760px;margin:0 auto;padding:22px 20px}
+.doc header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.doc .mark{text-decoration:none}.doc .mark small{color:var(--gold)}
+.doc nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.doc nav a:not(.btn){padding:10px 0}.doc nav [aria-current]{font-weight:700}
+.doc main{display:block}
+.doc h1{margin:14px 0 12px}.doc h2{font-size:22px;margin:34px 0 8px}.doc h3{margin:20px 0 6px}
+.doc main p{margin:0 0 12px;overflow-wrap:anywhere}.doc .lead{font-size:18px}
+.doc ul{margin:0 0 14px;padding-left:22px;display:grid;gap:6px}
+.doc main a:not(.btn){color:var(--gold);font-weight:600}
+.doc footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;margin-top:20px}.doc footer a{margin-left:10px}
+.legal{margin-top:16px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 16px}
