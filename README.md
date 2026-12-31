@@ -107,6 +107,12 @@ Owners send photos (each with an optional description) and new website wording f
 
 Run `supabase/migrations/20261229000000_client_photos.sql` once in the Supabase SQL Editor to switch it on.
 
+## What's trending
+
+Each client's home page shows up to five items to order: anything due for a reorder, then your picks, then what's been ordered most lately. It never names a client. Choose picks in **Catalog**, and tick **New idea** for concepts clients haven't tried yet.
+
+Run `supabase/migrations/20261231000000_trending_picks.sql` once in the Supabase SQL Editor to switch on five picks and the starting list.
+
 ## Google Analytics and Search Console
 
 Sign in to Google once and Brand OS can fill in any client's monthly report. Access is read-only.

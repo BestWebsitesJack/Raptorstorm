@@ -82,6 +82,8 @@ export default function Home() {
         <div className="banner"><span><b>About your last brand kit request:</b> {data.pending.brand_returned_note}</span><Link className="btn" to={`${base}/kit`}>Open brand kit</Link></div>
       )}
 
+      <Trending clientId={data.client.id} base={base} />
+
       <div className="grid g2">
         <section className="card">
           {ready ? (
@@ -126,8 +128,6 @@ export default function Home() {
           ) : <p className="muted">Every update your team makes will show up here, newest first.</p>}
         </section>
       </div>
-
-      <Trending clientId={data.client.id} base={base} />
 
       {latest && (
         <Link className="gband" to={`${base}/search`}>
