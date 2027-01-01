@@ -4,7 +4,7 @@ import { must, useData } from '../lib/useData'
 import { dollars } from '../lib/billing'
 import { needsQuote } from '../lib/orderMath'
 import type { ClientCatalogEntry } from '../lib/orders'
-import { CategoryIcon } from './CategoryIcon'
+import { ItemArt, type ArtKit } from './ItemArt'
 
 interface Pick { id: string; reason: 'reorder' | 'picked' | 'new' | 'popular'; qty: number | null; image_url: string }
 const TAG = { reorder: 'Time to reorder', picked: 'Popular', new: 'New idea', popular: 'Popular this month' }
@@ -17,7 +17,7 @@ export function fromPrice(i: ClientCatalogEntry) {
 }
 
 /** Up to five items for this client, each one tap from their Order page. Shows nothing when there's nothing to show. */
-export default function Trending({ clientId, base }: { clientId: string; base: string }) {
+export default function Trending({ clientId, base, kit }: { clientId: string; base: string; kit: ArtKit }) {
   const { data } = useData(async () => {
     const [t, cat] = await Promise.all([supabase.rpc('trending', { c: clientId }), supabase.rpc('client_catalog', { c: clientId })])
     const items = new Map((must(cat) as ClientCatalogEntry[]).map(i => [i.id, i]))
@@ -33,7 +33,7 @@ export default function Trending({ clientId, base }: { clientId: string; base: s
       <ul className="ttiles">
         {data.map(p => (
           <li key={p.id} className={`ttile ${p.reason}`}>
-            <div className="tpic">{p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : <CategoryIcon category={p.item.category} />}</div>
+            <div className="tpic">{p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : <ItemArt id={p.id} category={p.item.category} kit={kit} />}</div>
             <div className="tbody">
               <span className={`pill ${p.reason === 'reorder' || p.reason === 'new' ? 'fix' : 'ok'} note`}>{TAG[p.reason]}</span>
               <b>{p.item.name}</b>
