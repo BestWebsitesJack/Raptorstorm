@@ -82,7 +82,7 @@ export default function Home() {
         <div className="banner"><span><b>About your last brand kit request:</b> {data.pending.brand_returned_note}</span><Link className="btn" to={`${base}/kit`}>Open brand kit</Link></div>
       )}
 
-      <Trending clientId={data.client.id} base={base} />
+      <Trending clientId={data.client.id} base={base} kit={data.kit} />
 
       <div className="grid g2">
         <section className="card">

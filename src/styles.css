@@ -264,7 +264,8 @@ tfoot th,tfoot td{border-top:2px solid var(--line);border-bottom:0;padding:12px 
 .ttiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
 .ttile{display:grid;grid-template-rows:auto 1fr;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
 .ttile.reorder{border-color:var(--goldf)}
-.tpic{width:100%;height:96px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--gold);overflow:hidden}
+.tpic{width:100%;aspect-ratio:16/10;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--gold);overflow:hidden}
+.tpic .art{display:block;width:100%;height:100%}
 .tpic img{width:100%;height:100%;object-fit:cover}
 .tbody{display:flex;flex-direction:column;gap:4px;min-width:0}
 .tbody b{font-size:15px}
