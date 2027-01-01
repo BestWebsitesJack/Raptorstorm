@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CategoryIcon } from '../../components/CategoryIcon'
+import { ItemArt, type ArtKit } from '../../components/ItemArt'
 import { useClientCtx } from './context'
 import { supabase } from '../../lib/supabase'
 import { must, useData } from '../../lib/useData'
@@ -121,7 +121,7 @@ export default function Order() {
           <div className="items">
             {items.map(i => open?.id === i.id
               ? <OrderForm key={i.id} i={i} rate={rate} qty0={open.qty} onClose={() => setOpen(null)} onDone={() => { setOpen(null); orders.reload() }} />
-              : <ItemCard key={i.id} i={i} photo={photos.data?.get(i.id)} onPick={() => pick(i.id)} />)}
+              : <ItemCard key={i.id} i={i} kit={data.kit} photo={photos.data?.get(i.id)} onPick={() => pick(i.id)} />)}
           </div>
         </section>
       ))}
@@ -130,11 +130,11 @@ export default function Order() {
   )
 }
 
-function ItemCard({ i, photo, onPick }: { i: ClientCatalogEntry; photo?: string; onPick: () => void }) {
+function ItemCard({ i, kit, photo, onPick }: { i: ClientCatalogEntry; kit: ArtKit; photo?: string; onPick: () => void }) {
   const q = needsQuote(i)
   return (
     <article className="card item" id={`item-${i.id}`}>
-      {photo ? <img className="ipic" src={photo} alt="" loading="lazy" /> : <div className="ipic icon"><CategoryIcon category={i.category} /></div>}
+      {photo ? <img className="ipic" src={photo} alt="" loading="lazy" /> : <div className="ipic"><ItemArt id={i.id} category={i.category} kit={kit} /></div>}
       <h3>{i.name}</h3>
       {i.description && <p className="sm muted">{i.description}</p>}
       <div className="iprice">{priceLabel(i)}</div>
